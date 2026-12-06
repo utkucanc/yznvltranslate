@@ -164,7 +164,7 @@ try:
         "core.workers.ml_terminology_extractor",
         "core.workers.ml_terminology_worker",
         "core.workers.prompt_generator",
-        "core.workers.rate_limitter",
+        "core.workers.rate_limiter",
         "core.workers.split_worker",
         "core.workers.text_utils",
         "core.workers.token_count_worker",
