@@ -8,7 +8,7 @@
     "retry_error": "Max retries reached. Progress will stop."
   },
   "main_window": {
-    "title": "Novel Translation Tool V3.1.2",
+    "title": "Novel Translation Tool V3.2.0",
     "projects": "Projects:",
     "search_project_placeholder": "🔍 Search project...",
     "tooltip_clear_search": "Clear search",
@@ -41,6 +41,9 @@
     "msg_generic_error_body": "An unexpected error occurred while creating project:\n{}",
     "msg_project_not_selected_title": "Project Not Selected",
     "msg_project_not_selected_body": "Please select the project you want to delete.",
+    "msg_project_invalid_name_title": "Invalid Project Name",
+    "legacy_error_markers_title": "Failed Translation Files Detected",
+    "legacy_error_markers_body": "{count} legacy translation file(s) starting with 'Çeviri hatası' marker were found in this project.\n\nWould you like to move them back to the re-translation queue? (No files will be modified if you choose No.)",
     "msg_delete_project_confirm_title": "Delete Project",
     "msg_delete_project_confirm_body": "Are you sure you want to delete project '{}' and all of its content? This action cannot be undone.",
     "msg_delete_project_success_title": "Success",
@@ -628,7 +631,16 @@
     "msg_folder_not_found_title": "Folder Not Found",
     "msg_folder_not_found_body": "The selected folder path does not exist or folder was not found.",
     "msg_open_error_title": "Open Error",
-    "msg_open_error_body": "Could not open:\n{}"
+    "msg_open_error_body": "Could not open:\n{}",
+    "delete_confirm_title": "Delete File",
+    "delete_confirm_orig_count": "Only the original file ({count} file(s)) will be moved to the Recycle Bin:\n\n{files}\n\nDo you want to continue?",
+    "delete_confirm_trans_count": "Only the translated file ({count} file(s)) will be moved to the Recycle Bin:\n\n{files}\n\nDo you want to continue?",
+    "delete_confirm_merged_count": "The merged/EPUB file ({count} file(s)) will be moved to the Recycle Bin:\n\n{files}\n\nDo you want to continue?",
+    "delete_confirm_both_count": "{count} selected file(s) will be moved to the Recycle Bin:\n\n{files}\n\nDo you want to continue?",
+    "delete_permanent_confirm_title": "Confirm Permanent Deletion",
+    "delete_permanent_confirm_body": "{count} file(s) could not be moved to the Recycle Bin:\n\n{files}\n\nDo you want to permanently delete them?",
+    "delete_error_title": "Delete Error",
+    "delete_error_body": "Could not delete file:\n{error}"
   },
   "automation": {
     "window_title": "🚀 Full Automation Setup — {}",
@@ -941,5 +953,29 @@
     "de": "German (de)",
     "fr": "French (fr)",
     "es": "Spanish (es)"
+  },
+  "validators": {
+    "empty_name": "Project name cannot be empty.",
+    "too_long": "Project name can be at most {limit} characters long.",
+    "path_traversal": "Project name cannot contain path separators (/, \\) or '..'.",
+    "trailing_dot_space": "Project name cannot end with a dot or space.",
+    "reserved_name": "'{name}' is a reserved Windows system name.",
+    "invalid_chars": "Project name can only contain letters, digits, spaces, '-' and '_'."
+  },
+  "system_actions": {
+    "command_not_found": "System command not found: {cmd}",
+    "permission_denied": "Permission denied: {err}",
+    "unsupported_platform": "Shutdown is not supported on this platform ({platform}).",
+    "shutdown_scheduled": "Computer shutdown has been scheduled.",
+    "shutdown_failed": "Shutdown command failed: {detail}",
+    "cancel_unsupported": "Cancelling a scheduled shutdown is not supported on this platform ({platform}).",
+    "shutdown_cancelled": "Scheduled shutdown cancelled.",
+    "cancel_failed": "Could not cancel shutdown: {detail}",
+    "cancel_info_title": "Shutdown Cancellation"
+  },
+  "translation_ctrl": {
+    "status_stopping": "Status: Stopping previous translation...",
+    "stop_timeout_title": "Stop Timeout",
+    "stop_timeout_body": "The previous translation could not be stopped in time. Please wait a few seconds and try again."
   }
 }

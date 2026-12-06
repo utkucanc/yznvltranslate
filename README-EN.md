@@ -6,7 +6,7 @@
 [![FOSSA Status](https://app.fossa.com/api/projects/git%2Bgithub.com%2Futkucanc%2Fyznvltranslate.svg?type=large)](https://app.fossa.com/projects/git%2Bgithub.com%2Futkucanc%2Fyznvltranslate?ref=badge_large)
 
 Discord : Utkucanc
-# NTT (Novel Translation Tool v3.1.2)
+# NTT (Novel Translation Tool v3.2.0)
 
 Novel Translation Tool is a modern PyQt6 desktop application designed to organize web novel translation projects locally (especially from Chinese, Korean, English, etc.), perform volume batch translations using AI (Google Gemini, OpenAI/MCP) and classic translation providers (DeepL, Yandex, Google Translate), ensure in-text terminology consistency, and clean and merge output files into EPUB or TXT formats.
 
@@ -17,6 +17,19 @@ Novel Translation Tool is a modern PyQt6 desktop application designed to organiz
 ---
 
 ## 🚀 Key Features
+
+* **Security & Data Integrity (v3.2.0)**:
+  - **Secure API Key Storage:** API keys are no longer kept in plain-text files; they are stored in the operating system's credential store (Windows Credential Manager via `keyring`). Existing keys are migrated automatically on first launch, leaving a `__KEYRING__` placeholder in the files. If `keyring` is unavailable, the app falls back to the legacy file method.
+  - **Log Masking:** `AIza...`, `sk-...`, `Bearer ...`, DeepL keys, and `user:password@` credentials inside URLs are written as `***` in logs.
+  - **Input Validation:** Project names (path separators, `..`, reserved Windows names, length) and MCP endpoint IDs are validated.
+  - **Recoverable File Deletion:** Files deleted from the file table are sent to the recycle bin (`send2trash`).
+  - **Safe Shutdown Commands:** "Shut down when translation finishes" now runs with `shell=False` using the correct command for each platform (Windows/Linux/macOS).
+
+* **Translation Reliability (v3.2.0)**:
+  - **Failed Translations Are Not Counted as Translated:** No marker file is written for failed files; the error is recorded immediately, with its cause, in `translation_errors.json`. Merge and EPUB operations skip these files. Legacy files containing a "Translation error" marker are detected and can optionally be re-queued.
+  - **SDK-Level Timeout:** Covers every call path (default 120 s, configurable via `[API] api_timeout_seconds`). "Stop" waits up to 10 seconds for the running request.
+  - **Rate Limiting & Quota Handling:** Per-endpoint RPM limiter, error classification by exception type, `Retry-After`/exponential backoff, and pausing (instead of terminating) when the daily quota is exhausted.
+  - **Paragraph Path:** The redundant second request was removed; results with a mismatched paragraph count are rejected.
 
 * **SQLite Database & High Performance (v3.1.2)**:
   - Project file states and paths are indexed in real time via an SQLite database.
@@ -37,10 +50,11 @@ Novel Translation Tool is a modern PyQt6 desktop application designed to organiz
 * **Multi-Provider Translation Support (v3.0.0)**:
   - **Artificial Intelligence (LLM / MCP):** Google Gemini (`google-genai`), OpenAI-compatible MCP (Multi-endpoint Connection Provider) server architecture, and rotating API Key Pool.
   - **Classic Translation Services:** DeepL, Yandex Translate, and Proxy-supported (HTTP / HTTPS / SOCKS4 / SOCKS5) Google Translate.
-  - **Automatic Key Rotation:** Seamlessly switches to the next available key or endpoint in the pool upon encountering 429 Rate Limit errors.
+  - **Automatic Key Rotation:** Seamlessly switches to the next available key or endpoint in the pool upon encountering 429 Rate Limit errors (made thread-safe in v3.2.0).
 
 * **Advanced In-Text Terminology System (v3.0.0 & v3.1.0)**:
   - **In-Text Injection:** Saved terms are injected directly into the source text before sending the API request. The AI recognizes pre-translated terms and naturally integrates them into the sentence flow while cutting token usage by up to 80%.
+  - **Terminology Modes (v3.2.0):** Set `terminology_mode = inject | prompt_block | off` under `[Features]` in `config.ini`. All translation paths share a single entry point (`apply_terminology`). Term injection for Chinese (`zh-cn`/`zh-tw`) sources has been fixed.
   - **Chapter Range Terminology Extraction:** ML-driven automatic term extractor detects key proper nouns, locations, and techniques within specified chapter ranges and populates the dictionary.
 
 * **Flexible Settings & Prompt Management (v3.1.0 & v3.1.2)**:
@@ -58,6 +72,7 @@ To run the application from source code, install the required dependencies:
 pip install -r requirements.txt
 ```
 - Recommended Python version: **Python 3.13**
+- v3.2.0 adds two new dependencies: `keyring>=25.0.0` (API key storage) and `send2trash>=1.8.3` (recycle bin). If you run from source, re-run `pip install -r requirements.txt`.
 
 ---
 
@@ -82,7 +97,7 @@ Output executable will be generated at `build/NovelCeviriAraci-Portable/CeviriUy
 ```bash
 python setup.py bdist_msi
 ```
-Installer package will be created in the `dist/` directory as `NovelCeviriAraci-3.1.2-win64.msi`.
+Installer package will be created in the `dist/` directory as `NovelCeviriAraci-3.2.0-win64.msi`.
 
 ---
 
@@ -92,13 +107,14 @@ The application stores global configurations and theme assets in `AppConfigs`:
 * `AppConfigs/locales/`: Localization files (`tr.json`, `en.json`, `logger.json`, `loggeren.json`).
 * `AppConfigs/themes/`: Theme templates and QSS styles.
 * `AppConfigs/app_settings.json`: Global application settings.
+* `AppConfigs/APIKeys/`: Since v3.2.0, keys are stored in the operating system credential store; files in this folder only contain the `__KEYRING__` placeholder.
 * `AppConfigs/app.log`: Application logging file.
 
 New projects are automatically created under `Project/<ProjectName>/`:
 - `download/`: Raw original text files.
 - `translate/`: Translated text files.
 - `completed/`: Merged `.txt` and `.epub` output files.
-- `config/`: Project-specific `config.ini` and `terminology.json`.
+- `config/`: Project-specific `config.ini`, `terminology.json`, and `translation_errors.json`.
 
 ---
 
@@ -106,6 +122,7 @@ New projects are automatically created under `Project/<ProjectName>/`:
 
 | Version | Highlights & Changes |
 |---------|----------------------|
+| 3.2.0 | **Security:** API keys moved to Windows Credential Manager (`keyring`, one-time automatic migration); masking of keys/tokens/proxy passwords in logs; project name and MCP endpoint ID validation; platform-appropriate `shell=False` shutdown commands; file deletion now goes to the recycle bin (`send2trash`). **Translation reliability:** failed translations are no longer counted as translated and errors are written to `translation_errors.json` immediately; legacy "Translation error" marker files are detected and can be re-queued; SDK-level timeout (`api_timeout_seconds`); duplicate request removed from the paragraph fallback path; per-endpoint rate limiter, error classification by type, pause on daily quota, and thread-safe key rotation. **Terminology:** fixed injection for Chinese sources, added a single entry point (`apply_terminology`) and `terminology_mode` (`inject`/`prompt_block`/`off`). **Fixes:** term extraction, Prompt Generator, error checking, and re-translation that broke on the new project structure because of the legacy `dwnld` folder name. **New dependencies:** `keyring`, `send2trash`. |
 | 3.1.2 | **Redesigned 3-Column Project Settings UI:** Redesigned Project Settings into a modern 3-column horizontal layout; relocated DeepL/Yandex API groups and optimized settings layout. **Dynamic Source Language Support:** Added source language selector to New Project and Project Settings dialogs, dynamically used by the translation worker. **Dashboard Export Format & Prompt Generator:** Activated TXT/EPUB radio buttons on the Dashboard for seamless exports; added quick Prompt Generator button. **Default Project Page Startup:** Set initial application tab to the Project Selection page. **SQLite Database & Migration:** File tracking powered by SQLite; legacy projects auto-migrated. **Log Localization:** Added dynamic `tr`/`en` log translation system. |
 | 3.1.1 | **SQLite Database Architecture & Auto-Migration:** File tracking moved from OS filesystem scanning to SQLite database for instant file list loads; legacy projects automatically migrated. **Log Localization Infrastructure:** Extracted all system log messages into `tr`/`en` dynamic translation engine with regex f-string parameter mapping. **Smart Row/Chapter Focus:** Added direct "Go to Chapter" auto-scroll and highlight without filtering the list. **Dynamic EPUB Naming:** Combined EPUB outputs named as `[ProjectName]-[StartChapter]-[EndChapter].epub`. **Confirmed File Deletion:** Added right-click context menu file deletion with confirmation dialog. **UI & Dashboard Graph Fixes:** Fixed stats graph rendering, overall daily request counting, splash screen loader, proxy dialog dimensions, and API/MCP prompts. **Quality Control Enhancements:** Added customizable Langdetect source/target languages and low-line count detection with detailed reporting. |
 | 3.1.0 | **New Project Architecture & Backwards Compatibility:** Projects created under `Project/<ProjectName>/` with standardized folders (`completed`, `config`, `download`, `translate`); legacy projects supported seamlessly (`path_resolver`). **In-App Prompt Editing:** Customize system prompts for Prompt Generator and ML Extractor in App Settings. **Dynamic Separators:** Configurable Split & Export separators. **Module Cleanup:** Removed legacy Selenium/Scraper code for a lighter UI. **Full i18n:** Terminology page and new UI elements fully localized (`tr()`). |

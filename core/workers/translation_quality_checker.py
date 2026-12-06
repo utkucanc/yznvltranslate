@@ -101,9 +101,10 @@ class TranslationQualityChecker:
             return False
         try:
             from langdetect import detect, LangDetectException
+            from core.lang_utils import normalize_lang
             detected = detect(stripped)
             app_logger.debug(tr_log('core.workers.translation_quality_checker', 131, f"langdetect tespiti: '{detected}' (kaynak: '{self.source_lang}')"))
-            if detected == self.source_lang:
+            if normalize_lang(detected) == normalize_lang(self.source_lang):
                 app_logger.warning(tr_log('core.workers.translation_quality_checker', 133, f"langdetect BAŞARISIZ: tespit edilen dil '{detected}' kaynak dille aynı."))
                 return True
         except Exception as e:

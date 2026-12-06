@@ -68,14 +68,20 @@ class GeminiVersionDialog(QDialog):
         models = []
         try:
             from google import genai
+            from core.secret_store import get_secret, is_placeholder
             keys_folder = get_config_path("APIKeys")
             if os.path.exists(keys_folder):
                 api_keys = [f for f in os.listdir(keys_folder) if f.endswith('.txt')]
                 if api_keys:
                     # İlk API anahtarını kullanarak modelleri çek
-                    key_path = os.path.join(keys_folder, api_keys[0])
-                    with open(key_path, 'r', encoding='utf-8') as f:
-                        api_key = f.read().strip()
+                    key_name = api_keys[0].replace('.txt', '')
+                    api_key = get_secret(f"apikey:{key_name}")
+                    if not api_key:
+                        key_path = os.path.join(keys_folder, api_keys[0])
+                        with open(key_path, 'r', encoding='utf-8') as f:
+                            raw = f.read().strip()
+                        if raw and not is_placeholder(raw):
+                            api_key = raw
                     
                     if api_key:
                         client = genai.Client(api_key=api_key)

@@ -146,7 +146,8 @@ class TerminologyManager:
 
             def get_local_token_count_approx(text):
                 return int(len(text) / 2.5)
-        dwnld_folder = os.path.join(self.project_path, 'dwnld')
+        from core.path_resolver import get_subfolder_path
+        dwnld_folder = get_subfolder_path(self.project_path, 'download')
         if not os.path.exists(dwnld_folder):
             return ''
         files = sorted([f for f in os.listdir(dwnld_folder) if f.endswith('.txt')])
@@ -171,12 +172,15 @@ class TerminologyManager:
         return '\n\n---\n\n'.join(samples)
 
     def _get_compiled_pattern(self, sources: tuple, source_lang: str):
-        cache_key = (sources, source_lang)
+        from core.lang_utils import is_cjk, normalize_lang
+
+        norm_lang = normalize_lang(source_lang)
+        cache_key = (sources, norm_lang)
         if self._pattern_cache_key == cache_key:
             return self._pattern_cache
         sorted_sources = sorted(sources, key=len, reverse=True)
         escaped = [re.escape(s) for s in sorted_sources]
-        if source_lang in ('zh', 'ja', 'ko'):
+        if is_cjk(norm_lang):
             body = '|'.join(escaped)
         else:
             body = '|'.join((f'\\b{e}\\b' for e in escaped))
@@ -222,18 +226,42 @@ class TerminologyManager:
                 self._invalidate_pattern_cache()
                 return
 
-    def build_prompt_section(self) -> str:
-        """Çeviri promptuna eklenecek terminology bölümünü oluşturur."""
+    def build_prompt_section(self, include_ambiguous: bool=False) -> str:
+        """Çeviri promptuna eklenecek terminology bölümünü oluşturur (belirsiz terimler süzülür)."""
         if not self.terms:
             return ''
+        active_terms = [t for t in self.terms if include_ambiguous or not t.get('ambiguous', False)]
+        if not active_terms:
+            return ''
         lines = ['[TERMİNOLOJİ KURALLARI - Aşağıdaki terimleri çeviride birebir kullanın:]']
-        for t in self.terms:
+        for t in active_terms:
             line = f"  • {t['source']} → {t['target']}"
             if t.get('note') and t['note'] != 'auto-extracted':
                 line += f" ({t['note']})"
             lines.append(line)
         lines.append('[TERMİNOLOJİ SONU]')
         return '\n'.join(lines)
+
+    def apply_terminology(
+        self,
+        text: str,
+        mode: str = 'inject',
+        source_lang: str = 'en',
+        include_ambiguous: bool = False,
+    ) -> tuple[str, str]:
+        """
+        Tek giriş noktası: `(işlenmiş_metin, prompt_bloğu)` döndürür.
+
+        - 'inject': Kaynak metne terimleri enjekte eder; prompt bloğu boş ('') döner.
+        - 'prompt_block': Metne dokunmaz; belirsizleri süzülmüş prompt bloğu döndürür.
+        - 'off': Metne dokunmaz; prompt bloğu boş ('') döner.
+        """
+        norm_mode = (mode or 'inject').strip().lower()
+        if norm_mode == 'off' or not self.terms:
+            return text, ''
+        if norm_mode == 'prompt_block':
+            return text, self.build_prompt_section(include_ambiguous=include_ambiguous)
+        return self.build_injected_source(text, source_lang=source_lang, include_ambiguous=include_ambiguous), ''
 
     def import_from_text(self, text: str, delimiter: str='='):
         """Düz metinden toplu import (her satır: source=target)."""

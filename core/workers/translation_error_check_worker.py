@@ -31,8 +31,9 @@ class TranslationErrorCheckWorker(QObject):
         self.target_lang = target_lang
         self.min_line_count = min_line_count
         self.is_running = True
+        from core.path_resolver import get_subfolder_path
         parent_dir = os.path.dirname(os.path.abspath(folder_path))
-        self.dwnld_folder = os.path.join(parent_dir, 'dwnld')
+        self.dwnld_folder = get_subfolder_path(parent_dir, 'download')
 
     def stop(self):
         self.is_running = False

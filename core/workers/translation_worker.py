@@ -20,10 +20,11 @@ class TranslationWorker(QObject):
     """
     finished = pyqtSignal(bool)
     error = pyqtSignal(str)
+    quota_paused = pyqtSignal(str)
     progress = pyqtSignal(int, int)
     request_made = pyqtSignal()
 
-    def __init__(self, input_folder, output_folder, api_key, startpromt, model_version='gemini-2.5-flash', file_limit=None, max_retries=3, endpoint_id=None, endpoint_config=None, terminology_section='', project_path=None, cache_enabled=True, terminology_enabled=True, async_enabled=False, async_threads=3, batch_enabled=False, max_batch_chars=33000, max_chapters_per_batch=5, source_lang='en', translation_provider='llm'):
+    def __init__(self, input_folder, output_folder, api_key, startpromt, model_version='gemini-2.5-flash', file_limit=None, max_retries=3, endpoint_id=None, endpoint_config=None, terminology_section='', project_path=None, cache_enabled=True, terminology_enabled=True, async_enabled=False, async_threads=3, batch_enabled=False, max_batch_chars=33000, max_chapters_per_batch=5, source_lang='en', translation_provider='llm', api_timeout_seconds=120, terminology_mode=None):
         super().__init__()
         self.input_folder = input_folder
         self.output_folder = output_folder
@@ -37,12 +38,27 @@ class TranslationWorker(QObject):
         self.translation_errors = {}
         self.error_log_path = os.path.join(self.output_folder, 'translation_errors.json')
         self.shutdown_on_finish = False
+        try:
+            self.api_timeout_seconds = max(1, int(api_timeout_seconds))
+        except (TypeError, ValueError):
+            self.api_timeout_seconds = 120
+        self.API_CALL_TIMEOUT_SECONDS = self.api_timeout_seconds + 15
+        self._last_api_error = ''
         self.terminology_section = terminology_section
         self.source_lang = source_lang
         self.quality_checker = TranslationQualityChecker(source_lang=self.source_lang)
         self.project_path = project_path
         self.cache_enabled = cache_enabled
         self.terminology_enabled = terminology_enabled
+        raw_tmode = (terminology_mode or '').strip().lower()
+        if not self.terminology_enabled:
+            self.terminology_mode = 'off'
+        elif raw_tmode in ('inject', 'prompt_block', 'off'):
+            self.terminology_mode = raw_tmode
+        elif translation_provider != 'llm':
+            self.terminology_mode = 'off'
+        else:
+            self.terminology_mode = 'inject'
         self.async_enabled = async_enabled
         self.async_threads = async_threads
         self.batch_enabled = batch_enabled
@@ -75,6 +91,28 @@ class TranslationWorker(QObject):
         self._cache = None
         self._terminology_manager = None
 
+    def _save_errors_now(self):
+        """translation_errors sözlüğünü anında diske yazar (data_lock altında çağrılmalıdır)."""
+        try:
+            os.makedirs(os.path.dirname(self.error_log_path), exist_ok=True)
+            with open(self.error_log_path, 'w', encoding='utf-8') as f:
+                json.dump(self.translation_errors, f, indent=4, ensure_ascii=False)
+        except Exception:
+            pass
+
+    def _record_error(self, file_name: str, reason: str):
+        """Hatayı sözlüğe ekler ve anında translation_errors.json'a yazar."""
+        with self.data_lock:
+            self.translation_errors[file_name] = reason
+            self._save_errors_now()
+
+    def _clear_error(self, file_name: str):
+        """Başarılı çeviride varsa eski hatayı siler ve translation_errors.json'ı günceller."""
+        with self.data_lock:
+            if file_name in self.translation_errors:
+                del self.translation_errors[file_name]
+                self._save_errors_now()
+
     def _save_translation_to_db(self, file_name: str, translated_file_path: str, status: str='Çevrildi'):
         """
         Çeviri tamamlandığında sonuçları veritabanına anında kaydeder.
@@ -105,11 +143,11 @@ class TranslationWorker(QObject):
         try:
             from core.llm_provider import LLMProvider
             if self.endpoint_config:
-                self.provider = LLMProvider(endpoint=self.endpoint_config, api_key=self.api_key)
+                self.provider = LLMProvider(endpoint=self.endpoint_config, api_key=self.api_key, timeout=self.api_timeout_seconds)
             elif self.endpoint_id:
-                self.provider = LLMProvider(endpoint_id=self.endpoint_id)
+                self.provider = LLMProvider(endpoint_id=self.endpoint_id, timeout=self.api_timeout_seconds)
             elif self.api_key:
-                self.provider = LLMProvider(endpoint={'id': 'legacy_gemini', 'name': 'Eski Gemini', 'type': 'gemini', 'model_id': self.model_version, 'base_url': None, 'use_key_rotation': False, 'headers': {}}, api_key=self.api_key)
+                self.provider = LLMProvider(endpoint={'id': 'legacy_gemini', 'name': 'Eski Gemini', 'type': 'gemini', 'model_id': self.model_version, 'base_url': None, 'use_key_rotation': False, 'headers': {}}, api_key=self.api_key, timeout=self.api_timeout_seconds)
             else:
                 self.provider = None
         except Exception as e:
@@ -199,6 +237,12 @@ class TranslationWorker(QObject):
                 except Exception as e:
                     err = str(e)
                     app_logger.warning(tr_log('core.workers.translation_worker', 280, f'Ücretsiz çeviri hatası (deneme {attempt + 1}/{self.max_retries}): {err}'))
+                    from core.llm_errors import ERROR_GUNLUK_KOTA, classify_llm_error
+                    if classify_llm_error(e) == ERROR_GUNLUK_KOTA or any(tok in err.lower() for tok in ('456', 'kota', 'quota')):
+                        self._pause_for_quota(f'Ücretsiz çeviri kotası doldu: {err}')
+                        if not self.is_running:
+                            return None
+                        continue
                     if not self.is_running:
                         return None
                     sleep_start = time.time()
@@ -208,8 +252,8 @@ class TranslationWorker(QObject):
                         time.sleep(0.3)
                     backoff = min(backoff * 2, 60)
             if not success:
-                app_logger.error(tr_log('core.workers.translation_worker', 294, 'Ücretsiz çeviri maksimum deneme sayısını aştı; paket atlanıyor.'))
-                translated_chunks.append(chunk)
+                app_logger.error(tr_log('core.workers.translation_worker', 294, 'Ücretsiz çeviri maksimum deneme sayısını aştı; dosya başarısız sayılıyor.'))
+                return None
             time.sleep(2)
         return '\n\n'.join(translated_chunks)
 
@@ -286,9 +330,9 @@ class TranslationWorker(QObject):
             try:
                 from core.llm_provider import LLMProvider
                 if kind == 'legacy':
-                    new_provider = LLMProvider(endpoint=ep, api_key=key)
+                    new_provider = LLMProvider(endpoint=ep, api_key=key, timeout=self.api_timeout_seconds)
                 else:
-                    new_provider = LLMProvider(endpoint=ep)
+                    new_provider = LLMProvider(endpoint=ep, timeout=self.api_timeout_seconds)
                 self.provider = new_provider
                 self._current_endpoint_idx = next_idx
                 app_logger.info(tr_log('core.workers.translation_worker', 413, f"Endpoint geçişi başarılı → {ep.get('name', ep.get('id', '?'))} (idx={next_idx}/{len(self._all_endpoints)})"))
@@ -298,10 +342,24 @@ class TranslationWorker(QObject):
                 self._current_endpoint_idx = next_idx
                 return False
 
+    def apply_terminology(self, text: str, mode: str | None = None) -> tuple[str, str]:
+        """
+        Tüm çeviri yolları için tek terminoloji giriş noktası.
+        `(işlenmiş_metin, prompt_bloğu)` döndürür.
+        """
+        eff_mode = (mode or self.terminology_mode or 'inject').strip().lower()
+        if not self._terminology_manager or eff_mode == 'off':
+            return text, ''
+        return self._terminology_manager.apply_terminology(
+            text,
+            mode=eff_mode,
+            source_lang=self.source_lang,
+        )
+
     def _init_cache_and_terminology(self):
         """Cache ve Terminology nesnelerini proje yoluna göre başlatır."""
         if self.project_path:
-            if self.terminology_enabled:
+            if self.terminology_enabled and self.terminology_mode != 'off':
                 try:
                     from terminology.terminology_manager import TerminologyManager
                     self._terminology_manager = TerminologyManager(self.project_path)
@@ -316,15 +374,22 @@ class TranslationWorker(QObject):
                                 app_logger.info(tr_log('core.workers.translation_worker', 444, 'Otomatik terim çıkarma: terim bulunamadı.'))
                         else:
                             app_logger.info(tr_log('core.workers.translation_worker', 446, 'Otomatik terim çıkarma: dwnld klasöründe örnek metin bulunamadı.'))
-                    auto_section = self._terminology_manager.build_prompt_section()
-                    if auto_section:
-                        self.terminology_section = auto_section
-                        app_logger.info(tr_log('core.workers.translation_worker', 452, f'Terminology Memory etkinleştirildi. {len(self._terminology_manager.terms)} terim yüklendi.'))
+                    if self.terminology_mode == 'prompt_block':
+                        auto_section = self._terminology_manager.build_prompt_section()
+                        if auto_section:
+                            self.terminology_section = auto_section
+                            app_logger.info(tr_log('core.workers.translation_worker', 452, f'Terminology Memory (prompt_block) etkinleştirildi. {len(self._terminology_manager.terms)} terim yüklendi.'))
+                        else:
+                            self.terminology_section = ''
+                            app_logger.info(tr_log('core.workers.translation_worker', 454, 'Terminology Memory: terim yok, prompt bölümü eklenmedi.'))
                     else:
-                        app_logger.info(tr_log('core.workers.translation_worker', 454, 'Terminology Memory: terim yok, prompt bölümü eklenmedi.'))
+                        self.terminology_section = ''
+                        app_logger.info(tr_log('core.workers.translation_worker', 452, f'Terminology Memory ({self.terminology_mode}) etkinleştirildi. {len(self._terminology_manager.terms)} terim yüklendi.'))
                 except Exception as e:
                     app_logger.warning(tr_log('core.workers.translation_worker', 456, f'Terminology Manager başlatılamadı: {e}'))
                     self._terminology_manager = None
+            else:
+                self.terminology_section = ''
 
     def pause(self):
         """Çeviriyi duraklatır."""
@@ -358,8 +423,30 @@ class TranslationWorker(QObject):
             return self.quality_checker.is_translation_failed(original, translated, file_name)
         return self._has_excessive_cjk(translated)
 
-    # İnternet kopması / asılma durumunda API çağrısının bekleyeceği maksimum süre (saniye).
-    API_CALL_TIMEOUT_SECONDS = 600  # 10 dakika
+    # İnternet kopması / asılma durumunda thread sarmalayıcısının bekleyeceği maksimum süre (SDK timeout + 15s).
+    API_CALL_TIMEOUT_SECONDS = 135
+
+    def _pause_for_quota(self, message: str):
+        """Kota/limit nedeniyle işi sonlandırmadan duraklatır ve kullanıcıya bildirir."""
+        with self.data_lock:
+            self.is_paused = True
+            self.global_error = message
+        app_logger.warning(tr_log('core.workers.translation_worker', 370, message))
+        try:
+            self.quota_paused.emit(message)
+        except RuntimeError:
+            pass
+        while self.is_paused and self.is_running:
+            time.sleep(0.5)
+
+    def _sleep_interruptible(self, seconds: float) -> bool:
+        """Belirtilen süre boyunca bekler; is_running False olursa False döndürür."""
+        sleep_start = time.time()
+        while time.time() - sleep_start < seconds:
+            if not self.is_running:
+                return False
+            time.sleep(0.5)
+        return True
 
     def _call_api_with_timeout(self, full_prompt: str):
         """
@@ -375,10 +462,16 @@ class TranslationWorker(QObject):
 
         def _worker():
             try:
-                result_box[0] = self.provider.generate(full_prompt)
+                try:
+                    result_box[0] = self.provider.generate(full_prompt, stop_check=lambda: not self.is_running)
+                except TypeError:
+                    result_box[0] = self.provider.generate(full_prompt)
             except Exception as exc:
                 exc_box[0] = exc
 
+        with self.data_lock:
+            self.api_request_count += 1
+        self.request_made.emit()
         t = threading.Thread(target=_worker, daemon=True)
         t.start()
 
@@ -391,7 +484,7 @@ class TranslationWorker(QObject):
             elapsed += interval
             if elapsed >= self.API_CALL_TIMEOUT_SECONDS:
                 raise TimeoutError(
-                    f"API yaniti {self.API_CALL_TIMEOUT_SECONDS // 60} dakika icinde gelmedi "
+                    f"API yaniti {self.API_CALL_TIMEOUT_SECONDS} saniye icinde gelmedi "
                     f"(internet kesintisi olabilir). Istek yeniden denenecek."
                 )
 
@@ -420,8 +513,10 @@ class TranslationWorker(QObject):
                 result = self._call_api_with_timeout(full_prompt)
                 if result is None and not self.is_running:
                     return None  # kullanıcı durdurdu
+                self._last_api_error = ''
                 return result
             except TimeoutError as te:
+                self._last_api_error = str(te)
                 retry_count += 1
                 app_logger.warning(tr_log(
                     'core.workers.translation_worker', 375,
@@ -444,71 +539,111 @@ class TranslationWorker(QObject):
                         return None
                     time.sleep(0.5)
             except Exception as e:
+                from core.llm_errors import (
+                    ERROR_GECICI_LIMIT,
+                    ERROR_GUNLUK_KOTA,
+                    ERROR_SUNUCU,
+                    ERROR_ZAMAN_ASIMI,
+                    classify_llm_error,
+                    extract_retry_after,
+                )
                 last_error = str(e)
-                if any((code in last_error for code in ['500', '503'])) and retry_count < self.max_retries - 1:
+                category = classify_llm_error(e)
+
+                if category == ERROR_ZAMAN_ASIMI:
+                    self._last_api_error = last_error
+                    retry_count += 1
+                    if retry_count >= self.max_retries:
+                        return None
+                    wait_time = min(30 * retry_count, 120)
+                    if not self._sleep_interruptible(wait_time):
+                        return None
+                elif category == ERROR_SUNUCU and retry_count < self.max_retries - 1:
                     retry_count += 1
                     wait_time = min(2 ** retry_count, 60)
                     self.global_error = f'Sunucu hatasi. {wait_time}s sonra tekrar deneniyor. ({retry_count}/{self.max_retries})'
-                    sleep_start = time.time()
-                    while time.time() - sleep_start < wait_time:
-                        if not self.is_running:
-                            return None
-                        time.sleep(0.5)
-                elif '429' in last_error or 'ResourceExhausted' in last_error:
-                    app_logger.warning(tr_log('core.workers.translation_worker', 520, f"429 / ResourceExhausted (EP idx={my_ep_idx}) — sonraki endpoint'e geciliyor..."))
+                    if not self._sleep_interruptible(wait_time):
+                        return None
+                elif category == ERROR_GECICI_LIMIT:
                     if self._try_next_endpoint(my_ep_idx):
                         retry_count = 0
                         continue
-                    else:
-                        with self.data_lock:
-                            self.global_error = "Tum API endpoint'leri tukendi. Ceviri durduruluyor."
-                            self.is_running = False
+                    retry_count += 1
+                    if retry_count < self.max_retries:
+                        wait_time = extract_retry_after(e) or min(2 ** retry_count, 60)
+                        app_logger.warning(tr_log('core.workers.translation_worker', 520, f'Geçici hız sınırı (429) — {wait_time:.1f}s bekleniyor (deneme {retry_count}/{self.max_retries})'))
+                        if not self._sleep_interruptible(wait_time):
+                            return None
+                        continue
+                    self._last_api_error = last_error
+                    self._pause_for_quota(
+                        f'Geçici hız sınırı (429) bekleme denemeleri tükendi: {last_error}. '
+                        'Çeviri duraklatıldı; devam etmek için Devam Et düğmesine tıklayın.'
+                    )
+                    if not self.is_running:
                         return None
+                    retry_count = 0
+                    continue
+                elif category == ERROR_GUNLUK_KOTA:
+                    self._last_api_error = last_error
+                    if self._try_next_endpoint(my_ep_idx):
+                        retry_count = 0
+                        continue
+                    self._pause_for_quota(
+                        f'Günlük/API kotası doldu: {last_error}. '
+                        'Çeviri duraklatıldı; anahtar değiştirip veya kota yenilenince Devam Et düğmesine tıklayın.'
+                    )
+                    if not self.is_running:
+                        return None
+                    retry_count = 0
+                    continue
                 else:
-                    app_logger.warning(tr_log('core.workers.translation_worker', 530, f'API cagrisi basarisiz: {last_error}'))
+                    self._last_api_error = last_error
+                    app_logger.warning(tr_log('core.workers.translation_worker', 530, f'API cagrisi basarisiz [{category}]: {last_error}'))
                     return None
         return None
 
 
-    def _translate_paragraphs(self, content: str) -> str | None:
+    def _translate_paragraphs(self, content: str) -> tuple[str, str | None]:
         """
-        Paragraf bazlı çeviri (cache kaldırıldı).
+        Paragraf bazlı çeviri.
         Terminoloji terimleri API'ye gönderilmeden önce kaynak metne enjekte edilir.
 
-        Tek paragraflı dosyalar için None döndürür → tam-dosya akışına geçilir.
+        Döndürür:
+            ("OK", çevrilmiş_metin)
+            ("NOT_APPLICABLE", None)  -> Tek paragraflı dosyalar için (yedek yola geçilir)
+            ("MISMATCH", None)        -> Paragraf sayısı uyuşmazlığı (yedek yola geçilir)
+            ("FAILED", None)          -> API/kalite hatası (yedek yola geçilmez, dosya başarısız)
         """
         paragraphs = TextUtils.split_into_paragraphs(content)
         if len(paragraphs) <= 1:
-            return None
+            return ('NOT_APPLICABLE', None)
         PARA_SEP = '\n\n===PARAGRAPH_BREAK===\n\n'
         combined_text = PARA_SEP.join(paragraphs)
-        if self._terminology_manager:
-            combined_text = self._terminology_manager.build_injected_source(combined_text, source_lang=self.source_lang)
+        combined_text, term_block = self.apply_terminology(combined_text)
         full_prompt = self.prompt_prefix or ''
-        if len(paragraphs) > 1:
-            full_prompt += '\n\n[ÖNEMLİ: Metin paragraflar halinde verilmiştir. Her paragrafı ayrı ayrı çevir. Paragraflar arasındaki ===PARAGRAPH_BREAK=== ayırıcılarını çıktıda da koru.]\n\n'
-        else:
-            full_prompt += '\n\n'
+        if term_block:
+            full_prompt += '\n\n' + term_block
+        full_prompt += '\n\n[ÖNEMLİ: Metin paragraflar halinde verilmiştir. Her paragrafı ayrı ayrı çevir. Paragraflar arasındaki ===PARAGRAPH_BREAK=== ayırıcılarını çıktıda da koru.]\n\n'
         full_prompt += combined_text
-        with self.data_lock:
-            self.api_request_count += 1
-        self.request_made.emit()
         translated_text = self._call_api_with_retry(full_prompt)
         if translated_text is None:
-            return None
+            return ('FAILED', None)
         if self._has_excessive_cjk(translated_text):
             app_logger.warning(tr_log('core.workers.translation_worker', 574, 'Paragraf bazlı çeviri CJK oranı yüksek.'))
-            return None
-        if len(paragraphs) > 1 and '===PARAGRAPH_BREAK===' in translated_text:
+            self._last_api_error = 'Paragraf bazlı çeviri CJK oranı yüksek'
+            return ('FAILED', None)
+        if '===PARAGRAPH_BREAK===' in translated_text:
             translated_parts = re.split('\\s*===PARAGRAPH_BREAK===\\s*', translated_text)
         else:
             translated_parts = [translated_text]
         translated_parts = [p.strip() for p in translated_parts if p.strip()]
         if len(translated_parts) != len(paragraphs):
-            app_logger.warning(tr_log('core.workers.translation_worker', 584, f'Paragraf sayı uyumsuzluğu: beklenen {len(paragraphs)}, alınan {len(translated_parts)}. Tek parça olarak işleniyor.'))
-        return '\n\n'.join(translated_parts)
+            app_logger.warning(tr_log('core.workers.translation_worker', 584, f'Paragraf sayı uyumsuzluğu: beklenen {len(paragraphs)}, alınan {len(translated_parts)}. Sonuç reddedildi, tek parça yedek yoluna geçiliyor.'))
+            return ('MISMATCH', None)
+        return ('OK', '\n\n'.join(translated_parts))
 
-    def _translate_with_paragraph_cache(self, content: str) -> str | None:
+    def _translate_with_paragraph_cache(self, content: str) -> tuple[str, str | None]:
         """
         [DEPRECATED] Geriye uyumluluk için korunur.
         Yeni kod _translate_paragraphs() kullanmalıdır.
@@ -542,24 +677,32 @@ class TranslationWorker(QObject):
                 self.translation_errors[file_name] = f'Okuma Hatası: {str(e)}'
             self.progress.emit(i + 1, total_files)
             return
-        para_result = self._translate_paragraphs(content_text)
-        if para_result is not None:
+        para_status, para_result = self._translate_paragraphs(content_text)
+        if para_status == 'FAILED':
+            if self.is_running or self.global_error:
+                reason = self.global_error or (f'Çeviri Hatası: {self._last_api_error}' if self._last_api_error else 'Çeviri Hatası: Paragraf çevirisi başarısız')
+                self._record_error(file_name, reason)
+            self.progress.emit(i + 1, total_files)
+            return
+        if para_status == 'OK' and para_result is not None:
             if not self.is_translation_failed(content_text, para_result, file_name):
                 with open(translated_file_path, 'w', encoding='utf-8') as f:
                     f.write(para_result)
                 with self.data_lock:
                     self.translated_count_session += 1
-                    if file_name in self.translation_errors:
-                        del self.translation_errors[file_name]
                     if self.file_limit is not None and self.translated_count_session >= self.file_limit:
                         app_logger.info(tr_log('core.workers.translation_worker', 610, f'Belirlenen limit ({self.file_limit}) sayısına ulaşıldı.'))
                         self.is_running = False
+                self._clear_error(file_name)
                 self._save_translation_to_db(file_name, translated_file_path, 'Çevrildi')
                 app_logger.info(tr_log('core.workers.translation_worker', 645, f'Paragraf bazlı çeviri tamamlandı: {file_name}'))
                 self.progress.emit(i + 1, total_files)
                 return
             else:
                 app_logger.warning(tr_log('core.workers.translation_worker', 649, f'Paragraf bazlı çeviri kalite kontrolünden geçemedi: {file_name}'))
+                self._record_error(file_name, 'Çeviri Hatası: Çeviri kalite kontrol başarısız (çevrilmemiş metin / benzerlik >= %80 / CJK)')
+                self.progress.emit(i + 1, total_files)
+                return
         cached_translation = None
         if self._cache:
             cached_translation = self._cache.get_paragraph(content_text, self.model_version)
@@ -590,80 +733,28 @@ class TranslationWorker(QObject):
         if self._cache:
             with self.data_lock:
                 self.cache_miss_count += 1
+        processed_content, term_block = self.apply_terminology(content_text)
+        if not term_block and self.terminology_mode == 'prompt_block' and self.terminology_section:
+            term_block = self.terminology_section
         if self.prompt_prefix:
             full_prompt = self.prompt_prefix
         else:
             full_prompt = ''
-        if self.terminology_section:
-            full_prompt += '\n\n' + self.terminology_section
-        full_prompt += '\n\n' + content_text
-        translated_text = None
-        last_error = ''
-        api_limit_hit = False
-        retry_count = 0
-        with self.data_lock:
-            self.api_request_count += 1
-        self.request_made.emit()
-        while retry_count < self.max_retries:
-            while self.is_paused and self.is_running:
-                import time
-                time.sleep(0.5)
-            if not self.is_running:
-                break
-            with self.data_lock:
-                my_ep_idx = self._current_endpoint_idx
-            try:
-                translated_text = self.provider.generate(full_prompt)
-                with self.data_lock:
-                    if file_name in self.translation_errors:
-                        del self.translation_errors[file_name]
-                break
-            except Exception as e:
-                last_error = str(e)
-                if any((code in last_error for code in ['500', '503'])) and retry_count < self.max_retries - 1:
-                    retry_count += 1
-                    wait_time = min(2 ** retry_count, 60)
-                    self.global_error = f'Sunucu hatası ({last_error}). {wait_time} saniye sonra tekrar denenecek. Deneme Sayısı: {retry_count}/{self.max_retries}'
-                    import time
-                    sleep_start = time.time()
-                    while time.time() - sleep_start < wait_time:
-                        if not self.is_running:
-                            break
-                        time.sleep(0.5)
-                elif '429' in last_error or 'ResourceExhausted' in last_error:
-                    app_logger.warning(tr_log('core.workers.translation_worker', 729, f"429 / ResourceExhausted [{file_name}] (EP idx={my_ep_idx}) — sonraki endpoint'e geçiliyor..."))
-                    if self._try_next_endpoint(my_ep_idx):
-                        retry_count = 0
-                        continue
-                    else:
-                        with self.data_lock:
-                            self.global_error = "Tüm API endpoint'leri tükendi. Çeviri durduruluyor."
-                            self.is_running = False
-                        api_limit_hit = True
-                        with self.data_lock:
-                            self.translation_errors[file_name] = f'Kota Aşıldı: {last_error}'
-                        try:
-                            with open(translated_file_path, 'w', encoding='utf-8') as f:
-                                f.write(f'Çeviri hatası (Kota aşıldı): {last_error}\n\nOrijinal Metin:\n{content_text[:500]}...')
-                        except:
-                            pass
-                        break
-                else:
-                    with self.data_lock:
-                        self.translation_errors[file_name] = f'Çeviri Hatası: {last_error}'
-                    try:
-                        with open(translated_file_path, 'w', encoding='utf-8') as f:
-                            f.write(f'Çeviri hatası: {last_error}\n\nOrijinal Metin:\n{content_text[:500]}...')
-                    except:
-                        pass
-                    break
+        if term_block:
+            full_prompt += '\n\n' + term_block
+        full_prompt += '\n\n' + processed_content
+        translated_text = self._call_api_with_retry(full_prompt)
+        if translated_text is not None:
+            self._clear_error(file_name)
+        elif self.is_running or self.global_error:
+            reason = self.global_error or (f'Çeviri Hatası: {self._last_api_error}' if self._last_api_error else 'Çeviri Hatası: API yanıt vermedi veya zaman aşımına uğradı')
+            self._record_error(file_name, reason)
         if not self.is_running:
             return
         if translated_text is not None:
             if self.is_translation_failed(content_text, translated_text, file_name):
                 app_logger.warning(tr_log('core.workers.translation_worker', 761, f'Çeviri sonucu kalite kontrolünden geçemedi: {file_name}'))
-                with self.data_lock:
-                    self.translation_errors[file_name] = 'Çeviri Hatası: Çeviri kalite kontrol başarısız (çevrilmemiş metin / benzerlik >= %80 / CJK)'
+                self._record_error(file_name, 'Çeviri Hatası: Çeviri kalite kontrol başarısız (çevrilmemiş metin / benzerlik >= %80 / CJK)')
             else:
                 with open(translated_file_path, 'w', encoding='utf-8') as f:
                     f.write(translated_text)
@@ -779,15 +870,21 @@ class TranslationWorker(QObject):
         readable_batch = [f for f in batch if f not in unreadable]
         if not readable_batch:
             return []
-        batch_input = self.format_batch_input(readable_batch, contents)
+        processed_contents = {}
+        term_block = ''
+        for fname in readable_batch:
+            p_text, t_block = self.apply_terminology(contents[fname])
+            processed_contents[fname] = p_text
+            if t_block and not term_block:
+                term_block = t_block
+        if not term_block and self.terminology_mode == 'prompt_block' and self.terminology_section:
+            term_block = self.terminology_section
+        batch_input = self.format_batch_input(readable_batch, processed_contents)
         full_prompt = self.prompt_prefix or ''
-        if self.terminology_section:
-            full_prompt += '\n\n' + self.terminology_section
+        if term_block:
+            full_prompt += '\n\n' + term_block
         full_prompt += '\n\n[ÖNEMLİ: Aşağıda birden fazla bölüm verilmiştir. Her bölümü ===CHAPTER_START=== ile başlayan ve ===CHAPTER_END=== ile biten bloklar halinde ayrı ayrı çevir. Ayraçları ve sıralamayı kesinlikle koru.]\n\n'
         full_prompt += batch_input
-        with self.data_lock:
-            self.api_request_count += 1
-        self.request_made.emit()
         response = self._call_api_with_retry(full_prompt)
         if response is None:
             app_logger.warning(tr_log('core.workers.translation_worker', 923, f'Batch {batch_idx + 1}: API yanıtı alınamadı.'))
@@ -932,6 +1029,10 @@ class TranslationWorker(QObject):
             total_files = len(files_to_translate)
             self.translated_count_session = 0
             app_logger.info(tr_log('core.workers.translation_worker', 1080, f'Ücretsiz Çeviri ({self.translation_provider}) başlatılıyor. Toplam: {total_files} dosya.'))
+            if self.terminology_mode == 'off':
+                app_logger.info(tr_log('core.workers.translation_worker', 1082, 'Klasik çeviri yolunda terminoloji enjeksiyonu varsayılan olarak kapalı (off).'))
+            elif self.project_path and self.terminology_enabled:
+                self._init_cache_and_terminology()
             for (i, file_name) in enumerate(files_to_translate):
                 while self.is_paused and self.is_running:
                     time.sleep(0.5)
@@ -953,29 +1054,32 @@ class TranslationWorker(QObject):
                     with open(original_file_path, 'r', encoding='utf-8') as f:
                         content_text = f.read()
                 except Exception as e:
-                    with self.data_lock:
-                        self.translation_errors[file_name] = f'Okuma Hatası: {str(e)}'
+                    self._record_error(file_name, f'Okuma Hatası: {str(e)}')
                     self.progress.emit(i + 1, total_files)
                     continue
-                translated_text = self._translate_with_free_translator(content_text)
+                source_for_free, _ = self.apply_terminology(content_text)
+                translated_text = self._translate_with_free_translator(source_for_free)
+                if translated_text is not None:
+                    if self.is_translation_failed(content_text, translated_text, file_name):
+                        app_logger.warning(tr_log('core.workers.translation_worker', 1126, f'Ücretsiz çeviri kalite kontrolünden geçemedi: {file_name}'))
+                        self._record_error(file_name, 'Çeviri Hatası: Çeviri kalite kontrol başarısız (çevrilmemiş metin / benzerlik >= %80 / CJK)')
+                    else:
+                        try:
+                            with open(translated_file_path, 'w', encoding='utf-8') as f:
+                                f.write(translated_text)
+                            with self.data_lock:
+                                self.translated_count_session += 1
+                            self._clear_error(file_name)
+                            self._save_translation_to_db(file_name, translated_file_path, 'Çevrildi')
+                            app_logger.info(tr_log('core.workers.translation_worker', 1130, f'Ücretsiz çeviri kaydedildi: {file_name}'))
+                        except Exception as e:
+                            self._record_error(file_name, f'Yazma Hatası: {str(e)}')
+                else:
+                    reason = self.global_error if self.global_error else 'Çeviri Hatası: Parça veya motor başarısız'
+                    self._record_error(file_name, reason)
+                self.progress.emit(i + 1, total_files)
                 if not self.is_running:
                     break
-                if translated_text is not None:
-                    try:
-                        with open(translated_file_path, 'w', encoding='utf-8') as f:
-                            f.write(translated_text)
-                        with self.data_lock:
-                            self.translated_count_session += 1
-                            if file_name in self.translation_errors:
-                                del self.translation_errors[file_name]
-                        app_logger.info(tr_log('core.workers.translation_worker', 1130, f'Ücretsiz çeviri kaydedildi: {file_name}'))
-                    except Exception as e:
-                        with self.data_lock:
-                            self.translation_errors[file_name] = f'Yazma Hatası: {str(e)}'
-                else:
-                    with self.data_lock:
-                        self.translation_errors[file_name] = 'Çeviri Hatası: Boş sonuç'
-                self.progress.emit(i + 1, total_files)
         except Exception as e:
             import traceback
             app_logger.critical(tr_log('core.workers.translation_worker', 1142, f'Ücretsiz Çeviri Kritik Hata: {type(e).__name__}: {e}\n{traceback.format_exc()}'))

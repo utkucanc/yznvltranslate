@@ -47,6 +47,7 @@ class FileTableManager:
         checkbox_item = QTableWidgetItem()
         checkbox_item.setFlags(Qt.ItemFlag.ItemIsUserCheckable | Qt.ItemFlag.ItemIsEnabled)
         checkbox_item.setCheckState(Qt.CheckState.Unchecked)
+        checkbox_item.setData(Qt.ItemDataRole.UserRole, dict(entry_data))
         self.table.setItem(row, 0, checkbox_item)
         self.table.setItem(row, 1, QTableWidgetItem(entry_data['original_file_name']))
         translated_display = entry_data['translated_file_name'] if entry_data['translated_file_name'] else tr('file_table.none', 'Yok')

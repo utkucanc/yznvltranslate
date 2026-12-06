@@ -6,7 +6,7 @@
 [![FOSSA Status](https://app.fossa.com/api/projects/git%2Bgithub.com%2Futkucanc%2Fyznvltranslate.svg?type=large)](https://app.fossa.com/projects/git%2Bgithub.com%2Futkucanc%2Fyznvltranslate?ref=badge_large)
 
 Discord : Utkucanc
-# NCA (Novel Çeviri Aracı v3.1.2)
+# NCA (Novel Çeviri Aracı v3.2.0)
 
 Bu proje, yabancı dildeki (özellikle Çince, Korece, İngilizce vb.) web romanlarını (novel) yerel ortamda organize etmek, yapay zeka (Google Gemini, OpenAI/MCP) ve klasik çeviri sağlayıcıları (DeepL, Yandex, Google Translate) kullanarak toplu çevirisini yapmak, metin içi terminoloji entegrasyonu sağlamak ve sonuçları temizleyip EPUB/TXT formatlarında birleştirmek için tasarlanmış, PyQt6 tabanlı modern bir masaüstü uygulamasıdır.
 
@@ -17,6 +17,19 @@ Bu proje, yabancı dildeki (özellikle Çince, Korece, İngilizce vb.) web roman
 ---
 
 ## 🚀 Öne Çıkan Özellikler
+
+* **Güvenlik ve Veri Bütünlüğü (v3.2.0)**:
+  - **Güvenli API Anahtarı Saklama:** API anahtarları artık düz metin dosyalarında değil, işletim sisteminin kimlik bilgisi deposunda (Windows Credential Manager, `keyring`) tutulur. İlk açılışta mevcut anahtarlar otomatik taşınır; dosyalarda `__KEYRING__` yer tutucusu kalır. `keyring` kullanılamazsa eski dosya yöntemine geri dönülür.
+  - **Log Maskeleme:** `AIza...`, `sk-...`, `Bearer ...`, DeepL anahtarları ve URL içindeki `kullanıcı:parola@` bilgileri loglarda `***` olarak yazılır.
+  - **Girdi Doğrulama:** Proje adları (yol ayırıcılar, `..`, Windows ayrılmış adları, uzunluk) ve MCP endpoint kimlikleri doğrulanır.
+  - **Geri Alınabilir Dosya Silme:** Dosya tablosundan silinen dosyalar geri dönüşüm kutusuna gönderilir (`send2trash`).
+  - **Güvenli Kapatma Komutları:** "Çeviri Bitince Kapat" artık `shell=False` ile, platforma uygun komutla (Windows/Linux/macOS) çalışır.
+
+* **Çeviri Güvenilirliği (v3.2.0)**:
+  - **Başarısız Çeviri "Çevrilmiş" Sayılmaz:** Hatalı dosyalar için işaretçi dosya yazılmaz; hata nedeniyle birlikte `translation_errors.json` dosyasına anında kaydedilir. Birleştirme ve EPUB işlemleri bu dosyaları atlar. Eski projelerdeki "Çeviri hatası" işaretçili dosyalar tespit edilir ve isteğe bağlı olarak yeniden kuyruğa alınır.
+  - **SDK Düzeyinde Zaman Aşımı:** Tüm çağrı yollarını kapsar (varsayılan 120 sn, `[API] api_timeout_seconds` ile ayarlanabilir). "Durdur" işlemi çalışan isteği 10 saniyeye kadar bekler.
+  - **Oran Sınırı ve Kota Yönetimi:** Endpoint başına RPM sınırlayıcı, hata türüne göre sınıflandırma, `Retry-After`/üstel geri çekilme ve günlük kota dolduğunda çalışmayı sonlandırmak yerine duraklatma.
+  - **Paragraf Yolu:** Gereksiz ikinci istek giderildi; paragraf sayısı uyuşmayan sonuç kabul edilmez.
 
 * **SQLite Veri Tabanı & Yüksek Performans (v3.1.2)**:
   - Projenin dosya durumları ve yolları SQLite veri tabanı üzerinde anlık olarak indekslenir.
@@ -37,10 +50,11 @@ Bu proje, yabancı dildeki (özellikle Çince, Korece, İngilizce vb.) web roman
 * **Çoklu Çeviri Sağlayıcı Desteği (v3.0.0)**:
   - **Yapay Zeka (LLM / MCP):** Google Gemini (`google-genai`), OpenAI uyumlu MCP (Multi-endpoint Connection Provider) sunucu mimarisi ve rotasyonlu API Key Havuzu.
   - **Klasik Çeviri Servisleri:** DeepL, Yandex Translate ve Proxy destekli (HTTP / HTTPS / SOCKS4 / SOCKS5) Google Translate.
-  - **Otomatik Key Rotasyonu:** 429 Kota aşımı alındığında havuzdaki sıradaki anahtara veya endpoint'e otomatik geçiş.
+  - **Otomatik Key Rotasyonu:** 429 Kota aşımı alındığında havuzdaki sıradaki anahtara veya endpoint'e otomatik geçiş (v3.2.0'da iş parçacığı güvenli hale getirildi).
 
 * **Gelişmiş Metin İçi Terminoloji Sistemi (v3.0.0 & v3.1.0)**:
   - **Metin İçi Enjeksiyon:** Kayıtlı terimler isteğe gönderilmeden önce doğrudan kaynak metne yerleştirilir. Bu sayede AI terimleri doğru Türkçe eklerle doğal bir şekilde bağlama oturtur ve %80'e varan token tasarrufu sağlanır.
+  - **Terminoloji Modları (v3.2.0):** `config.ini` → `[Features]` altında `terminology_mode = inject | prompt_block | off`. Tüm çeviri yolları tek giriş noktasını (`apply_terminology`) kullanır. Çince (`zh-cn`/`zh-tw`) kaynakta terim enjeksiyonu düzeltildi.
   - **Bölüm Aralıklı Terminoloji Çıkarma:** ML tabanlı otomatik terim çıkarıcı ile belirlenen bölüm aralıklarındaki en önemli özel isim ve teknikler otomatik tespit edilip sözlüğe eklenir.
 
 * **Esnek Ayarlar ve Prompt Yönetimi (v3.1.0 & v3.1.2)**:
@@ -58,6 +72,7 @@ Programın kaynak koddan çalıştırılabilmesi için sisteminizde aşağıdaki
 pip install -r requirements.txt
 ```
 - Tavsiye edilen Python sürümü: **Python 3.13**
+- v3.2.0 ile iki yeni bağımlılık eklendi: `keyring>=25.0.0` (API anahtarı saklama) ve `send2trash>=1.8.3` (geri dönüşüm kutusu). Kaynak koddan çalıştırıyorsanız `pip install -r requirements.txt` komutunu yeniden çalıştırın.
 
 ---
 
@@ -83,7 +98,7 @@ python setup.py build
 ```bash
 python setup.py bdist_msi
 ```
-Çıktı `dist/` klasörü altında `NovelCeviriAraci-3.1.2-win64.msi` olarak hazırlanır.
+Çıktı `dist/` klasörü altında `NovelCeviriAraci-3.2.0-win64.msi` olarak hazırlanır.
 
 ---
 
@@ -93,13 +108,14 @@ Uygulama, genel yapılandırma ve tema dosyalarını `AppConfigs` klasöründe s
 * `AppConfigs/locales/`: Dil dosyaları (`tr.json`, `en.json`, `logger.json`, `loggeren.json`).
 * `AppConfigs/themes/`: Tema şablonları ve QSS özelleştirmeleri.
 * `AppConfigs/app_settings.json`: Uygulama geneli ayarlar.
+* `AppConfigs/APIKeys/`: v3.2.0'dan itibaren anahtarlar işletim sistemi kimlik bilgisi deposunda tutulur; bu klasördeki dosyalarda yalnızca `__KEYRING__` yer tutucusu kalır.
 * `AppConfigs/app.log`: Günlük izleme ve hata kayıtları.
 
 Yeni projeler `Project/<ProjeAdı>/` dizini altında otomatik oluşturulur:
 - `download/`: Orijinal ham metin dosyaları.
 - `translate/`: Çevrilmiş metin dosyaları.
 - `completed/`: Birleştirilmiş `.txt` ve `.epub` çıktıları.
-- `config/`: Projeye özel `config.ini` ve `terminology.json` verileri.
+- `config/`: Projeye özel `config.ini`, `terminology.json` ve `translation_errors.json` verileri.
 
 ---
 
@@ -107,6 +123,7 @@ Yeni projeler `Project/<ProjeAdı>/` dizini altında otomatik oluşturulur:
 
 | Sürüm | Değişiklikler |
 |-------|--------------|
+| 3.2.0 | **Güvenlik:** API anahtarları Windows Credential Manager'a taşındı (`keyring`, tek seferlik otomatik göç); loglarda anahtar/token/proxy parolası maskeleme; proje adı ve MCP endpoint kimliği doğrulama; platforma uygun `shell=False` kapatma komutları; dosya silme geri dönüşüm kutusuna yönlendirildi (`send2trash`). **Çeviri güvenilirliği:** başarısız çeviriler artık "çevrilmiş" sayılmaz, hatalar `translation_errors.json` dosyasına anında yazılır; eski "Çeviri hatası" işaretçili dosyalar tespit edilip isteğe bağlı yeniden kuyruğa alınır; SDK düzeyinde zaman aşımı (`api_timeout_seconds`); paragraf yedek yolunda çift istek giderildi; endpoint başına oran sınırlayıcı, hata türüne göre sınıflandırma, günlük kotada duraklatma ve iş parçacığı güvenli anahtar rotasyonu. **Terminoloji:** Çince kaynakta enjeksiyon düzeltildi, tek giriş noktası (`apply_terminology`) ve `terminology_mode` (`inject`/`prompt_block`/`off`) eklendi. **Düzeltmeler:** yeni proje yapısında `dwnld` yüzünden çalışmayan terim çıkarma, Prompt Üretici, hata denetimi ve yeniden çeviri özellikleri giderildi. **Yeni bağımlılıklar:** `keyring`, `send2trash`. |
 | 3.1.2 | **Yenilenmiş 3 Kolonlu Proje Ayarları Arayüzü:** Proje ayarları diyaloğu yatay 3 kolonlu modern tasarıma dönüştürüldü; DeepL/Yandex API grupları ve ayarlar düzenlendi. **Dinamik Kaynak Dil Desteği:** Yeni proje ve proje ayarları ekranlarına kaynak dil seçeneği eklendi, çeviri motorunda dinamik kullanımı sağlandı. **Dashboard Format & Prompt Generator:** Dashboard çıktı formatı (`TXT`/`EPUB`) radio butonları aktifleştirildi, hızlı Prompt Oluşturucu (Generator) eklendi. **Proje Sayfası Açılışı:** Uygulama açılış sekmesi Proje Seçim Ekranı olarak ayarlandı. **SQLite Veri Tabanı & Migrasyon:** Proje dosya takibi SQLite veritabanına taşındı; eski projeler otomatik aktarıldı. **Log Yerelleştirme:** Sistem logları için `tr`/`en` dinamik yerelleştirme eklendi. |
 | 3.1.1 | **SQLite Veri Tabanı Mimarisi & Otomatik Migrasyon:** Proje dosya takibi OS dosya taramasından SQLite veritabanına taşındı; açılış ve erişim hızlandırıldı, eski projeler otomatik aktarıldı. **Log Yerelleştirme Altyapısı (Log Localization):** Tüm log mesajları ayrıştırılarak `tr`/`en` dinamik çeviri ve regex f-string parametre eşleme altyapısı kuruldu. **Satıra/Bölüme Gitme Özelliği:** Liste filtrelenmeden girilen bölüm satırına otomatik scroll yapma ve vurgulama eklendi. **Dinamik EPUB İsimlendirmesi:** Birleştirilen EPUB çıktıları `[ProjeAdı]-[İlkBölüm]-[SonBölüm].epub` formatına kavuşturuldu. **Onaylı Dosya Silme:** Tablo sağ tık menüsüne onay iletişim kutulu dosya silme eklendi. **Grafik ve UI İyileştirmeleri:** Dashboard grafik yenileme, toplam istek sayısı takibi, splash ekranı, proxy diyalog boyutları ve yeni proje API/MCP uyarıları düzenlendi. **Kalite & Hata Kontrolü:** Langdetect dili özelleştirme ve düşük satır sayılı dosyaları denetleyip raporlama özellikleri eklendi. |
 | 3.1.0 | **Yeni Proje Mimarisi & Geriye Uyumlu Klasör Yapısı:** Projeler `Project/<ProjeAdı>/` dizininde düzenli isimlerle (`completed`, `config`, `download`, `translate`) oluşturulur; eski yapılar geriye dönük uyumla (`path_resolver`) desteklenir. **Prompt Düzenleme:** Prompt Generator ve ML Terminoloji için sistem promptları App Settings üzerinden doğrudan düzenlenebilir. **Dinamik Ayraçlar:** Split ve Export ayraçları ayarlardan özelleştirilebilir. **İndirme Temizliği:** Karmaşık Selenium/Web scraping kodları temizlendi, arayüz hafifletildi. **Tam Lokalizasyon:** Terminoloji sayfası ve tüm yeni bileşenler i18n (`tr()`) ile Türkçe/İngilizce olarak tamamlandı. |

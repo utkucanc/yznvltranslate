@@ -66,28 +66,75 @@ def save_setting(key: str, value) -> bool:
 
 def load_free_translators_config() -> dict:
     """Ücretsiz çeviriciler ve proxy ayarlarını yükler ve standart yapı döndürür."""
+    from core.secret_store import get_secret, is_placeholder
+
     settings = _load_settings()
-    deepl_keys = settings.get('deepl_keys', [])
-    if not deepl_keys and settings.get('deepl_api_key'):
-        deepl_keys = [settings.get('deepl_api_key').strip()]
-    yandex_keys = settings.get('yandex_keys', [])
-    if not yandex_keys and settings.get('yandex_api_key'):
-        yandex_keys = [settings.get('yandex_api_key').strip()]
+
+    def _load_key_list(secret_name: str, list_field: str, single_field: str) -> list[str]:
+        secret_raw = get_secret(secret_name)
+        if secret_raw:
+            try:
+                parsed = json.loads(secret_raw)
+                if isinstance(parsed, list):
+                    return [k.strip() for k in parsed if isinstance(k, str) and k.strip() and not is_placeholder(k)]
+            except Exception:
+                return [k.strip() for k in secret_raw.splitlines() if k.strip() and not is_placeholder(k)]
+
+        raw_list = settings.get(list_field, [])
+        keys = [
+            k.strip()
+            for k in (raw_list if isinstance(raw_list, list) else [])
+            if isinstance(k, str) and k.strip() and not is_placeholder(k)
+        ]
+        if not keys and isinstance(settings.get(single_field), str):
+            single = settings.get(single_field).strip()
+            if single and not is_placeholder(single):
+                keys = [single]
+        return keys
+
+    deepl_keys = _load_key_list('free:deepl_keys', 'deepl_keys', 'deepl_api_key')
+    yandex_keys = _load_key_list('free:yandex_keys', 'yandex_keys', 'yandex_api_key')
     proxies = settings.get('proxies', [])
-    return {'deepl_keys': [k for k in deepl_keys if k and k.strip()], 'deepl_use_rotation': settings.get('deepl_use_rotation', True), 'yandex_keys': [k for k in yandex_keys if k and k.strip()], 'yandex_use_rotation': settings.get('yandex_use_rotation', True), 'proxies': proxies, 'google_proxy': settings.get('google_proxy', {})}
+    return {
+        'deepl_keys': deepl_keys,
+        'deepl_use_rotation': settings.get('deepl_use_rotation', True),
+        'yandex_keys': yandex_keys,
+        'yandex_use_rotation': settings.get('yandex_use_rotation', True),
+        'proxies': proxies,
+        'google_proxy': settings.get('google_proxy', {}),
+    }
 
 def save_free_translators_config(data: dict) -> bool:
-    """Ücretsiz çeviriciler ve proxy ayarlarını app_settings.json'a kaydeder."""
+    """Ücretsiz çeviriciler ve proxy ayarlarını kaydeder (anahtarlar secret_store üzerinden)."""
+    from core.secret_store import KEYRING_PLACEHOLDER, is_keyring_available, is_placeholder, set_secret
+
     try:
         settings = _load_settings()
+        kr_active = is_keyring_available()
+
         if 'deepl_keys' in data:
-            settings['deepl_keys'] = data['deepl_keys']
-            settings['deepl_api_key'] = data['deepl_keys'][0] if data['deepl_keys'] else ''
+            cleaned_deepl = [k.strip() for k in data['deepl_keys'] if k and k.strip() and not is_placeholder(k)]
+            set_secret('free:deepl_keys', json.dumps(cleaned_deepl, ensure_ascii=False))
+            if kr_active:
+                settings['deepl_keys'] = [KEYRING_PLACEHOLDER] if cleaned_deepl else []
+                settings['deepl_api_key'] = KEYRING_PLACEHOLDER if cleaned_deepl else ''
+            else:
+                settings['deepl_keys'] = cleaned_deepl
+                settings['deepl_api_key'] = cleaned_deepl[0] if cleaned_deepl else ''
+
         if 'deepl_use_rotation' in data:
             settings['deepl_use_rotation'] = bool(data['deepl_use_rotation'])
+
         if 'yandex_keys' in data:
-            settings['yandex_keys'] = data['yandex_keys']
-            settings['yandex_api_key'] = data['yandex_keys'][0] if data['yandex_keys'] else ''
+            cleaned_yandex = [k.strip() for k in data['yandex_keys'] if k and k.strip() and not is_placeholder(k)]
+            set_secret('free:yandex_keys', json.dumps(cleaned_yandex, ensure_ascii=False))
+            if kr_active:
+                settings['yandex_keys'] = [KEYRING_PLACEHOLDER] if cleaned_yandex else []
+                settings['yandex_api_key'] = KEYRING_PLACEHOLDER if cleaned_yandex else ''
+            else:
+                settings['yandex_keys'] = cleaned_yandex
+                settings['yandex_api_key'] = cleaned_yandex[0] if cleaned_yandex else ''
+
         if 'yandex_use_rotation' in data:
             settings['yandex_use_rotation'] = bool(data['yandex_use_rotation'])
         if 'proxies' in data:
@@ -201,7 +248,7 @@ class DeepLTranslator:
                     return result
             except Exception as e:
                 last_error = e
-                logger.warning(tr_log('core.free_translators', 247, f'DeepL anahtarı ile çeviri başarısız ({key[:8]}...): {e}'))
+                logger.warning(tr_log('core.free_translators', 247, f'DeepL anahtarı #{attempt + 1} ile çeviri başarısız: {e}'))
         if last_error:
             raise last_error
         raise RuntimeError('DeepL çeviri motoru yanıt vermedi.')
@@ -226,9 +273,10 @@ class DeepLTranslator:
                 return translations[0].get('text', '')
             raise RuntimeError('DeepL boş çeviri listesi döndürdü.')
         elif resp.status_code == 403:
-            raise RuntimeError(f'DeepL Yetkilendirme Hatası (403): API anahtarı geçersiz ({api_key[:8]}...).')
+            raise RuntimeError('DeepL Yetkilendirme Hatası (403): API anahtarı geçersiz.')
         elif resp.status_code == 456:
-            raise RuntimeError('DeepL Kota Hatası (456): Çeviri kotanız doldu.')
+            from core.llm_errors import DailyQuotaError
+            raise DailyQuotaError('DeepL Kota Hatası (456): Çeviri kotanız doldu.')
         elif resp.status_code == 429:
             raise RuntimeError('DeepL Rate Limit (429): Çok fazla istek gönderildi.')
         else:
@@ -289,7 +337,7 @@ class YandexTranslator:
             return text
         if self.key_pool.has_keys():
             keys_to_try = len(self.key_pool.keys) if self.key_pool.use_rotation else 1
-            for _ in range(keys_to_try):
+            for attempt in range(keys_to_try):
                 key = self.key_pool.get_key()
                 if not key:
                     continue
@@ -303,7 +351,7 @@ class YandexTranslator:
                         if result:
                             return result
                 except Exception as e:
-                    logger.warning(tr_log('core.free_translators', 377, f'Yandex anahtarı ile çeviri başarısız ({key[:8]}...): {e}'))
+                    logger.warning(tr_log('core.free_translators', 377, f'Yandex anahtarı #{attempt + 1} ile çeviri başarısız: {e}'))
         logger.debug(tr_log('core.free_translators', 380, 'Yandex anahtarı yok veya sonuç vermedi, MyMemory fallback devrede.'))
         return self._translate_with_mymemory(text)
 
@@ -420,7 +468,7 @@ class FreeTranslationEngine:
                         break
             if proxies:
                 self._engine = GoogleTranslator(source=self.source_lang, target=self.target_lang, proxies=proxies)
-                logger.debug(tr_log('core.free_translators', 521, f'Google Translate proxy ile başlatıldı: {proxies}'))
+                logger.debug(tr_log('core.free_translators', 521, f'Google Translate aktif proxy ile başlatıldı ({len(proxies)} protokol).'))
             else:
                 self._engine = GoogleTranslator(source=self.source_lang, target=self.target_lang)
                 logger.debug(tr_log('core.free_translators', 527, 'Google Translate proxy olmadan başlatıldı.'))

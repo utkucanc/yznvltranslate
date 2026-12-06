@@ -415,7 +415,8 @@ def _retranslate_current_chapter(win):
     try:
         cfg = configparser.ConfigParser()
         cfg.read(config_path, encoding='utf-8')
-        api_key = cfg.get('API', 'gemini_api_key', fallback='')
+        from core.secret_store import resolve_project_api_key
+        api_key = resolve_project_api_key(cfg, os.path.basename(project_path), provider='llm')
         startpromt = cfg.get('Startpromt', 'startpromt', fallback='')
         if not api_key:
             QMessageBox.warning(win, 'Hata', 'Proje ayarlarında API anahtarı tanımlı değil.')

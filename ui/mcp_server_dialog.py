@@ -189,12 +189,17 @@ class MCPServerDialog(QDialog):
         if not selected_items:
             return
         added_keys = []
+        from core.secret_store import get_secret, is_placeholder
         for item in selected_items:
             name = item.text()
             key_path = os.path.join(keys_folder, name + '.txt')
             try:
-                with open(key_path, 'r', encoding='utf-8') as f:
-                    key_value = f.read().strip()
+                key_value = get_secret(f'apikey:{name}')
+                if not key_value and os.path.exists(key_path):
+                    with open(key_path, 'r', encoding='utf-8') as f:
+                        raw = f.read().strip()
+                    if raw and not is_placeholder(raw):
+                        key_value = raw
                 if key_value:
                     added_keys.append(key_value)
             except Exception as e:
@@ -272,11 +277,15 @@ class MCPServerDialog(QDialog):
         self._on_type_changed('gemini')
 
     def save_endpoint(self):
-        ep_id = self.id_input.text().strip()
+        raw_ep_id = self.id_input.text().strip()
         ep_name = self.name_input.text().strip()
-        if not ep_id or not ep_name:
+        if not raw_ep_id or not ep_name:
             QMessageBox.warning(self, tr('prompt_editor.msg_missing_title', 'Eksik'), tr('mcp_server.msg_missing_id_name', 'ID ve Ad alanları zorunludur.'))
             return
+        from core.validators import slugify_endpoint_id
+        ep_id = slugify_endpoint_id(raw_ep_id)
+        if ep_id != raw_ep_id:
+            self.id_input.setText(ep_id)
         import json as _json
         headers = {}
         headers_text = self.headers_input.text().strip()

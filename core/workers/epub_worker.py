@@ -21,10 +21,19 @@ class EpubWorker(QObject):
         self.first_chapter = first_chapter
         self.last_chapter = last_chapter
         self.is_running = True
+        self.skipped_count = 0
 
     def run(self):
         if not self.file_paths:
             self.error.emit('EPUB oluşturmak için dosya seçilmedi.')
+            self.finished.emit('')
+            return
+        from core.translation_error_utils import filter_valid_translated_files
+        valid_files, self.skipped_count = filter_valid_translated_files(self.file_paths)
+        if self.skipped_count > 0:
+            app_logger.warning(tr_log('core.workers.epub_worker', 30, f'EPUB: {self.skipped_count} hatalı/işaretçili dosya atlandı.'))
+        if not valid_files:
+            self.error.emit(f'EPUB oluşturmak için geçerli dosya bulunamadı ({self.skipped_count} hatalı dosya atlandı).')
             self.finished.emit('')
             return
         try:
@@ -40,8 +49,8 @@ class EpubWorker(QObject):
             book.set_language('tr')
             book.add_author('NovelAlem Çeviri Aracı')
             chapters = []
-            total_files = len(self.file_paths)
-            for (i, file_path) in enumerate(self.file_paths):
+            total_files = len(valid_files)
+            for (i, file_path) in enumerate(valid_files):
                 if not self.is_running:
                     self.error.emit('EPUB oluşturma işlemi durduruldu.')
                     break
@@ -66,7 +75,10 @@ class EpubWorker(QObject):
                 book.add_item(epub.EpubNcx())
                 book.add_item(epub.EpubNav())
                 epub.write_epub(epub_path, book, {})
-                self.finished.emit(f'EPUB başarıyla oluşturuldu:\n{epub_filename}')
+                msg = f'EPUB başarıyla oluşturuldu:\n{epub_filename}'
+                if self.skipped_count > 0:
+                    msg += f'\n({self.skipped_count} hatalı dosya atlandı)'
+                self.finished.emit(msg)
         except Exception as e:
             self.error.emit(f'EPUB oluşturulurken genel hata: {str(e)}')
 

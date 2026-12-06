@@ -1,0 +1,3 @@
+"""
+yznvltranslate test paketi.
+"""

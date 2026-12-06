@@ -55,6 +55,10 @@ class ProjectManager:
         Returns:
             (success, message) tuple
         """
+        from core.validators import validate_project_name
+        ok_name, reason = validate_project_name(project_name)
+        if not ok_name:
+            return (False, reason)
         project_path = get_project_dir(self.base_dir, project_name, create_if_new=True)
         if os.path.exists(project_path):
             return (False, f"'{project_name}' adında bir proje zaten mevcut.")
@@ -66,9 +70,18 @@ class ProjectManager:
             if max_pages is not None:
                 config['ProjectInfo']['max_pages'] = str(max_pages)
             config['ProjectInfo']['max_retries'] = str(max_retries)
-            config['API'] = {'gemini_api_key': api_key, 'api_key_name': api_key_name}
-            config['DEEPL'] = {'deepl_api': deepl_api}
-            config['YANDEX'] = {'yandex_api': yandex_api}
+            from core.secret_store import store_project_api_keys
+            stored = store_project_api_keys(
+                project_name,
+                api_key=api_key,
+                api_key_name=api_key_name,
+                deepl_api=deepl_api,
+                yandex_api=yandex_api,
+                base_dir=self.base_dir,
+            )
+            config['API'] = {'gemini_api_key': stored['gemini_api_key'], 'api_key_name': api_key_name}
+            config['DEEPL'] = {'deepl_api': stored['deepl_api']}
+            config['YANDEX'] = {'yandex_api': stored['yandex_api']}
             config['Startpromt'] = {'startpromt': startpromt}
             if mcp_endpoint_id:
                 config['MCP'] = {'endpoint_id': mcp_endpoint_id}

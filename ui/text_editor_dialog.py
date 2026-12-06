@@ -175,8 +175,9 @@ class TextEditorDialog(QDialog):
                 return
         file_name = os.path.basename(self.file_path)
         if file_name.startswith('translated_'):
+            from core.path_resolver import get_subfolder_path
             original_name = file_name.replace('translated_', '', 1)
-            original_path = os.path.join(self.project_path, 'dwnld', original_name)
+            original_path = os.path.join(get_subfolder_path(self.project_path, 'download'), original_name)
         else:
             original_path = self.file_path
         if not os.path.exists(original_path):
@@ -189,7 +190,8 @@ class TextEditorDialog(QDialog):
             if os.path.exists(config_path):
                 with open(config_path, 'r', encoding='utf-8') as f:
                     config.read_file(f)
-            api_key = config.get('API', 'gemini_api_key', fallback='')
+            from core.secret_store import resolve_project_api_key
+            api_key = resolve_project_api_key(config, os.path.basename(self.project_path), provider='llm')
             startpromt = config.get('Startpromt', 'startpromt', fallback='')
             if not api_key:
                 QMessageBox.warning(self, tr('text_editor.msg_no_api_key_title', 'API Anahtarı Yok'), tr('text_editor.msg_no_api_key_body', 'Proje ayarlarında API anahtarı tanımlı değil.'))

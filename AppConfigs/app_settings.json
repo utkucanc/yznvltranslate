@@ -1,7 +1,7 @@
 {
   "theme": "dark",
   "ml_max_tokens": 50000,
-  "log_level": "DEBUG",
+  "log_level": "INFO",
   "custom_js_sources": [],
   "notifications_enabled": true,
   "promt_generator_max_tokens": 20000,
@@ -10,18 +10,18 @@
     "google",
     "yandex"
   ],
-  "deepl_api_key": "api-key",
-  "yandex_api_key": "api-key",
+  "deepl_api_key": "__KEYRING__",
+  "yandex_api_key": "__KEYRING__",
   "google_proxy": {
     "http": "socks5://ip:1080",
     "https": "socks5://ip:1080"
   },
   "deepl_keys": [
-    "api-key"
+    "__KEYRING__"
   ],
   "deepl_use_rotation": true,
   "yandex_keys": [
-    "api-key"
+    "__KEYRING__"
   ],
   "yandex_use_rotation": false,
   "proxies": [

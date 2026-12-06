@@ -10,16 +10,11 @@ qt-material>=2.14
 # --- Test ---
 pytest>=9.0.3
 
-# --- Web İndirme (Requests Yöntemi) ---
-requests>=2.33.0
-beautifulsoup4>=4.11.0
-
 # --- Yapay Zeka API ---
 google-genai>=0.8.0
 openai>=1.0.0
 
 # --- ML / Terminoloji / Çeviri Kalite ---
-transformers>=5.10.0
 langdetect>=1.0.9
 
 # --- EPUB Dışa Aktarma ---
@@ -33,4 +28,10 @@ tiktoken>=0.5.0
 
 # --- Diğer çeviri kaynakları için Gereken Kütüphane ---
 deep-translator>=1.11.4
+
+# --- Güvenli API Anahtarı Saklama (Windows Credential Manager) ---
+keyring>=25.0.0
+
+# --- Güvenli Dosya Silme (Geri Dönüşüm Kutusu) ---
+send2trash>=1.8.3
 

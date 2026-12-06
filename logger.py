@@ -1,8 +1,59 @@
 import logging
 import os
+import re
 import sys
 import json
+import traceback
 from logging.handlers import RotatingFileHandler
+
+
+_REDACT_PATTERNS = [
+    # Google / Gemini API anahtarları (AIza...)
+    (re.compile(r"AIza[0-9A-Za-z_-]{8,}"), "***"),
+    # OpenAI / OpenRouter / Anthropic vb. anahtarlar (sk-...)
+    (re.compile(r"\bsk-(?:proj-|ant-|or-v1-)?[0-9A-Za-z_-]{8,}"), "***"),
+    # Bearer token başlıkları
+    (re.compile(r"(?i)\bBearer\s+[A-Za-z0-9._~+/=-]+"), "Bearer ***"),
+    # DeepL Free API anahtarları (...:fx)
+    (re.compile(r"\b[A-Za-z0-9-]{8,}:fx\b"), "***"),
+    # URL içindeki user:pass@ kimlik bilgileri
+    (re.compile(r"://([^:/@\s]+):([^@\s]+)@"), "://***:***@"),
+]
+
+
+def redact_secrets(text: str) -> str:
+    """Metin içindeki API anahtarı, Bearer token ve URL kimlik bilgilerini maskeler."""
+    if not isinstance(text, str) or not text:
+        return text
+    result = text
+    for pattern, replacement in _REDACT_PATTERNS:
+        result = pattern.sub(replacement, result)
+    return result
+
+
+class RedactingFilter(logging.Filter):
+    """Log mesajları ve exc_info metinlerindeki hassas bilgileri '***' ile maskeler."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        try:
+            msg = record.getMessage()
+            redacted = redact_secrets(msg)
+            if redacted != msg or record.args:
+                record.msg = redacted
+                record.args = None
+        except Exception:
+            pass
+
+        if record.exc_info and not record.exc_text:
+            try:
+                formatted = "".join(traceback.format_exception(*record.exc_info)).rstrip("\n")
+                record.exc_text = redact_secrets(formatted)
+            except Exception:
+                pass
+        elif record.exc_text:
+            record.exc_text = redact_secrets(record.exc_text)
+
+        return True
 
 
 def set_app_log_level(level_input):
@@ -28,7 +79,8 @@ def _load_initial_log_level(log_folder="AppConfigs"):
         try:
             with open(settings_file, "r", encoding="utf-8") as f:
                 data = json.load(f)
-                return data.get("log_level", "INFO")
+                level = data.get("log_level", "INFO")
+                return level if isinstance(level, str) and level.strip() else "INFO"
         except Exception:
             pass
     return "INFO"
@@ -66,6 +118,8 @@ def setup_logger(log_folder="AppConfigs", log_file="app.log"):
         # Konsola yazdırılacak format (daha sade)
         console_formatter = logging.Formatter('%(levelname)s: %(message)s')
 
+        redacting_filter = RedactingFilter()
+
         # Rotating Dosya Handler: max 5MB, 3 yedek (app.log, app.log.1, app.log.2, app.log.3)
         file_handler = RotatingFileHandler(
             log_path,
@@ -76,11 +130,13 @@ def setup_logger(log_folder="AppConfigs", log_file="app.log"):
         )
         file_handler.setLevel(initial_level)
         file_handler.setFormatter(file_formatter)
+        file_handler.addFilter(redacting_filter)
 
         # Konsol Handler (Cmd/Terminal ekranına yazar)
         console_handler = logging.StreamHandler()
         console_handler.setLevel(initial_level)
         console_handler.setFormatter(console_formatter)
+        console_handler.addFilter(redacting_filter)
 
         logger.addHandler(file_handler)
         logger.addHandler(console_handler)

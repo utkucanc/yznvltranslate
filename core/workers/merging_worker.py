@@ -30,10 +30,20 @@ class MergingWorker(QObject):
         self.files_to_merge = files_to_merge
         self.output_folder = output_folder
         self.is_running = True
+        self.skipped_count = 0
 
     def run(self):
         if not self.files_to_merge:
             self.error.emit("Birleştirilecek dosya seçilmedi.")
+            self.finished.emit()
+            return
+
+        from core.translation_error_utils import filter_valid_translated_files
+        valid_files, self.skipped_count = filter_valid_translated_files(self.files_to_merge)
+        if self.skipped_count > 0:
+            app_logger.warning(f"Birleştirme: {self.skipped_count} hatalı/işaretçili dosya atlandı.")
+        if not valid_files:
+            self.error.emit(f"Birleştirilecek geçerli dosya bulunamadı ({self.skipped_count} hatalı dosya atlandı).")
             self.finished.emit()
             return
 
@@ -46,7 +56,7 @@ class MergingWorker(QObject):
 
         try:
             with open(output_filepath, 'w', encoding='utf-8') as outfile:
-                for i, file_path in enumerate(self.files_to_merge):
+                for i, file_path in enumerate(valid_files):
                     if not self.is_running:
                         self.error.emit("Birleştirme işlemi kullanıcı tarafından durduruldu.")
                         break
@@ -61,7 +71,7 @@ class MergingWorker(QObject):
                         self.error.emit(f"'{os.path.basename(file_path)}' okunurken hata oluştu: {str(e)}")
                         # Hata olsa bile diğer dosyalara devam edilebilir
                     
-                    self.progress.emit(i + 1, len(self.files_to_merge))
+                    self.progress.emit(i + 1, len(valid_files))
             
             if self.is_running:
                 pass

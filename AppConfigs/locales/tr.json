@@ -8,7 +8,7 @@
     "retry_error": "Max deneyeme ulaşıltı. İşlem Durduruluyor."
   },
   "main_window": {
-    "title": "Novel Çeviri Aracı V3.1.2",
+    "title": "Novel Çeviri Aracı V3.2.0",
     "projects": "Projeler:",
     "search_project_placeholder": "🔍 Proje ara...",
     "tooltip_clear_search": "Aramayı temizle",
@@ -41,6 +41,9 @@
     "msg_generic_error_body": "Proje oluşturulurken beklenmeyen bir hata oluştu:\n{}",
     "msg_project_not_selected_title": "Proje Seçilmedi",
     "msg_project_not_selected_body": "Lütfen silmek istediğiniz projeyi seçin.",
+    "msg_project_invalid_name_title": "Geçersiz Proje Adı",
+    "legacy_error_markers_title": "Hatalı Çeviri Dosyaları Tespit Edildi",
+    "legacy_error_markers_body": "Bu projede 'Çeviri hatası' işaretçisi içeren {count} adet eski çeviri dosyası bulundu.\n\nBunları yeniden çeviri kuyruğuna almak ister misiniz? (Hayır derseniz dosyalara dokunulmaz.)",
     "msg_delete_project_confirm_title": "Proje Sil",
     "msg_delete_project_confirm_body": "'{}' projesini ve tüm içeriğini silmek istediğinize emin misiniz? Bu işlem geri alınamaz.",
     "msg_delete_project_success_title": "Başarılı",
@@ -668,7 +671,16 @@
     "msg_folder_not_found_title": "Klasör Bulunamadı",
     "msg_folder_not_found_body": "Seçilen dosyanın klasör yolu mevcut değil veya klasör bulunamadı.",
     "msg_open_error_title": "Açma Hatası",
-    "msg_open_error_body": "Açılamadı:\n{}"
+    "msg_open_error_body": "Açılamadı:\n{}",
+    "delete_confirm_title": "Dosyayı Sil",
+    "delete_confirm_orig_count": "Yalnızca orijinal dosya ({count} dosya) geri dönüşüm kutusuna taşınacak:\n\n{files}\n\nDevam etmek istiyor musunuz?",
+    "delete_confirm_trans_count": "Yalnızca çevrilmiş dosya ({count} dosya) geri dönüşüm kutusuna taşınacak:\n\n{files}\n\nDevam etmek istiyor musunuz?",
+    "delete_confirm_merged_count": "Birleştirilmiş/EPUB dosyası ({count} dosya) geri dönüşüm kutusuna taşınacak:\n\n{files}\n\nDevam etmek istiyor musunuz?",
+    "delete_confirm_both_count": "Seçili {count} dosya geri dönüşüm kutusuna taşınacak:\n\n{files}\n\nDevam etmek istiyor musunuz?",
+    "delete_permanent_confirm_title": "Kalıcı Silme Onayı",
+    "delete_permanent_confirm_body": "{count} dosya geri dönüşüm kutusuna taşınamadı:\n\n{files}\n\nKalıcı olarak silmek istiyor musunuz?",
+    "delete_error_title": "Silme Hatası",
+    "delete_error_body": "Dosya silinemedi:\n{error}"
   },
   "automation": {
     "window_title": "🚀 Tam Otomatik İşlem — {}",
@@ -960,5 +972,29 @@
     "de": "Almanca (de)",
     "fr": "Fransızca (fr)",
     "es": "İspanyolca (es)"
+  },
+  "validators": {
+    "empty_name": "Proje adı boş bırakılamaz.",
+    "too_long": "Proje adı en fazla {limit} karakter olabilir.",
+    "path_traversal": "Proje adı yol ayırıcı (/, \\) veya '..' içeremez.",
+    "trailing_dot_space": "Proje adı nokta veya boşluk ile bitemez.",
+    "reserved_name": "'{name}' Windows tarafından ayrılmış bir sistem adıdır.",
+    "invalid_chars": "Proje adı yalnızca harf, rakam, boşluk, '-' ve '_' içerebilir."
+  },
+  "system_actions": {
+    "command_not_found": "Sistem komutu bulunamadı: {cmd}",
+    "permission_denied": "Yetki hatası: {err}",
+    "unsupported_platform": "Kapatma işlemi bu platformda ({platform}) desteklenmiyor.",
+    "shutdown_scheduled": "Bilgisayar kapatma işlemi zamanlandı.",
+    "shutdown_failed": "Bilgisayar kapatma komutu başarısız oldu: {detail}",
+    "cancel_unsupported": "Zamanlanmış kapatma iptali bu platformda ({platform}) desteklenmiyor.",
+    "shutdown_cancelled": "Zamanlanmış kapatma iptal edildi.",
+    "cancel_failed": "Kapatma iptal edilemedi: {detail}",
+    "cancel_info_title": "Kapatma İptali"
+  },
+  "translation_ctrl": {
+    "status_stopping": "Durum: Önceki çeviri durduruluyor...",
+    "stop_timeout_title": "Durdurma Zaman Aşımı",
+    "stop_timeout_body": "Önceki çeviri işlemi zamanında durdurulamadı. Lütfen birkaç saniye bekleyip tekrar deneyin."
   }
 }

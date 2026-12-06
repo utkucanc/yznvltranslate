@@ -30,6 +30,8 @@ class StartupWorker(QThread):
         startup_data = {}
         try:
             self.progress.emit('Uygulama ayarları yükleniyor...')
+            from core.secret_store import migrate_plaintext_secrets
+            startup_data['secret_migration'] = migrate_plaintext_secrets(self.base_dir)
             from ui.app_settings_dialog import load_app_settings
             app_settings = load_app_settings()
             startup_data['app_settings'] = app_settings

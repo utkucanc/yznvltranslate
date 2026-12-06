@@ -67,7 +67,8 @@ class ContextBuilder:
 
             def get_local_token_count_approx(text):
                 return int(len(text) / 2.5)
-        dwnld_folder = os.path.join(self.project_path, 'dwnld')
+        from core.path_resolver import get_subfolder_path
+        dwnld_folder = get_subfolder_path(self.project_path, 'download')
         if not os.path.exists(dwnld_folder):
             return ('', 0)
         files = sorted([f for f in os.listdir(dwnld_folder) if f.endswith('.txt')])
@@ -208,8 +209,10 @@ class PromptGeneratorDialog(QDialog):
         super().__init__(parent)
         self.setWindowTitle(tr('prompt_generator_dialog.window_title', 'Prompt Generator — {project_name}').format(project_name=project_name))
         self.resize(800, 700)
+        from core.path_resolver import get_subfolder_path
+        from core.path_resolver import get_project_dir
         self.project_name = project_name
-        self.project_path = os.path.join(os.getcwd(), project_name)
+        self.project_path = get_project_dir(os.getcwd(), project_name)
         self.generated_prompts = {'A': '', 'B': '', 'C': ''}
         self.selected_prompt = ''
         self._thread = None
@@ -314,14 +317,17 @@ class PromptGeneratorDialog(QDialog):
             except Exception:
                 pass
         config = configparser.ConfigParser()
-        config_path = os.path.join(self.project_path, 'config', 'config.ini')
-        api_key = None
+        from core.path_resolver import get_subfolder_path
+        from core.secret_store import resolve_project_api_key
+        config_path = os.path.join(get_subfolder_path(self.project_path, 'config'), 'config.ini')
+        api_key = resolve_project_api_key(config, self.project_name, provider='llm') or None
         endpoint_id = None
         if os.path.exists(config_path):
             try:
                 with open(config_path, 'r', encoding='utf-8') as f:
                     config.read_file(f)
-                api_key = config.get('API', 'gemini_api_key', fallback=None)
+                from core.secret_store import resolve_project_api_key
+                api_key = resolve_project_api_key(config, os.path.basename(self.project_path), provider='llm') or None
                 endpoint_id = config.get('MCP', 'endpoint_id', fallback=None)
             except Exception:
                 pass
@@ -378,6 +384,7 @@ class PromptGeneratorDialog(QDialog):
 
     def save_and_use(self):
         """Seçili promptu kaydeder ve diyaloğu kapatır."""
+        from core.path_resolver import get_subfolder_path
         selected_key = None
         for (key, radio) in self.radio_buttons.items():
             if radio.isChecked():
@@ -407,7 +414,8 @@ class PromptGeneratorDialog(QDialog):
             QMessageBox.warning(self, tr('prompt_generator_dialog.msg_save_warn_title', 'Kayıt Uyarı'), tr('prompt_generator_dialog.msg_save_warn_body', 'Prompt kullanılacak ancak dosyaya kaydedilemedi: {error}').format(error=e))
         # Projenin config.ini'sine de yaz
         try:
-            config_path = os.path.join(self.project_path, 'config', 'config.ini')
+            config_dir = get_subfolder_path(self.project_path, 'config', create=True)
+            config_path = os.path.join(config_dir, 'config.ini')
             cfg = configparser.ConfigParser()
             if os.path.exists(config_path):
                 with open(config_path, 'r', encoding='utf-8') as f:

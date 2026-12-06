@@ -21,6 +21,7 @@ from PyQt6.QtGui import QFont
 from ui.dark_theme import BG_PANEL, BG_PANEL2, BORDER, TEXT_MAIN, TEXT_DIM, TEXT_FAINT, ACCENT_BLUE, ACCENT_GREEN, ACCENT_ORANGE, ACCENT_PURPLE, ACCENT_RED, ACCENT_CYAN
 from core.localization import tr
 from core.path_resolver import get_subfolder_path
+from logger import app_logger
 
 def _card(title: str=None, extra_widget: QWidget=None, obj: str='card'):
     """Başlıklı kart QFrame + body QVBoxLayout döndürür."""
@@ -455,6 +456,7 @@ def _open_terminology_dialog(win):
 def _open_prompt_generator(win):
     """Aktif proje için Prompt Generator dialog'unu açar."""
     try:
+        from logger import app_logger
         project_name = None
         if hasattr(win, 'project_list') and win.project_list.currentItem():
             project_name = win.project_list.currentItem().text()
@@ -465,9 +467,11 @@ def _open_prompt_generator(win):
                 tr('sidebar.no_project_title', 'Proje Seçilmedi'),
                 tr('sidebar.no_project_body', 'Lütfen önce bir proje seçin.')
             )
+            app_logger.warning(tr_log('ui.dashboard_page',None,"Proje seçilmedi"))
             return
         from core.workers.prompt_generator import PromptGeneratorDialog
         dlg = PromptGeneratorDialog(project_name, win)
+        app_logger.info(tr_log('ui.dashboard_page',None,f"Proje Seçildi {project_name}"))
         dlg.exec()
     except ImportError:
         from PyQt6.QtWidgets import QMessageBox

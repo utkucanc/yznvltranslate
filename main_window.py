@@ -55,7 +55,7 @@ class MainWindow(QMainWindow):
         t0 = time.perf_counter()
         super().__init__()
         self.startup_data = startup_data or {}
-        self.setWindowTitle(tr("main_window.title", "Novel Çeviri Aracı V3.1.2"))
+        self.setWindowTitle(tr("main_window.title", "Novel Çeviri Aracı V3.2.0"))
         self.setWindowIcon(QIcon("logo256.ico"))
         self.setGeometry(100, 100, 1440, 860)
         self.showMaximized()
@@ -417,6 +417,13 @@ class MainWindow(QMainWindow):
             except Exception:
                 pass
 
+        if "secret_migration" not in self.startup_data:
+            try:
+                from core.secret_store import migrate_plaintext_secrets
+                self.startup_data["secret_migration"] = migrate_plaintext_secrets(base_path)
+            except Exception as e:
+                app_logger.warning(tr_log('main_window', 419, f"API anahtarı göçü çalıştırılamadı: {e}"))
+
     def get_gemini_model_version(self):
         base_path = os.getcwd()
         config_path = os.path.join(base_path, "AppConfigs", "GVersion.ini")
@@ -520,6 +527,11 @@ class MainWindow(QMainWindow):
             if not project_name or not project_link:
                 QMessageBox.warning(self, tr("main_window.msg_project_missing_info_title", "Eksik Bilgi"), tr("main_window.msg_project_missing_info_body", "Proje adı ve linki boş bırakılamaz."))
                 return
+            from core.validators import validate_project_name
+            ok_name, name_reason = validate_project_name(project_name)
+            if not ok_name:
+                QMessageBox.warning(self, tr("main_window.msg_project_invalid_name_title", "Geçersiz Proje Adı"), name_reason)
+                return
             if not api_key and not mcp_endpoint_id and translation_provider == "llm":
                 QMessageBox.warning(self, tr("main_window.msg_project_config_missing_title", "Yapılandırma Eksik"), tr("main_window.msg_api_mcp_reminder", "API veya MCP seçmeyi unutmayın"))
             if not deepl_api and translation_provider == "deepl":
@@ -537,7 +549,21 @@ class MainWindow(QMainWindow):
                 if max_pages is not None:
                     self.config["ProjectInfo"]["max_pages"] = str(max_pages)
                 self.config["ProjectInfo"]["max_retries"] = str(max_retries)
-                self.config["API"] = {"gemini_api_key": api_key, "api_key_name": api_key_name, "translation_provider": translation_provider,"deepl_api": deepl_api,"yandex_api": yandex_api}
+                from core.secret_store import store_project_api_keys
+                stored = store_project_api_keys(
+                    project_name,
+                    api_key=api_key,
+                    api_key_name=api_key_name,
+                    deepl_api=deepl_api,
+                    yandex_api=yandex_api,
+                )
+                self.config["API"] = {
+                    "gemini_api_key": stored["gemini_api_key"],
+                    "api_key_name": api_key_name,
+                    "translation_provider": translation_provider,
+                    "deepl_api": stored["deepl_api"],
+                    "yandex_api": stored["yandex_api"],
+                }
                 self.config["Startpromt"] = {"startpromt": startpromt}
                 if not self.config.has_section("Settings"):
                     self.config.add_section("Settings")
@@ -618,9 +644,10 @@ class MainWindow(QMainWindow):
                 project_link = self.config.get("ProjectInfo", "link", fallback="")
                 max_pages = self.config.getint("ProjectInfo", "max_pages", fallback=None)
                 max_retries = self.config.getint("ProjectInfo", "max_retries", fallback=3)
-                api_key = self.config.get("API", "gemini_api_key", fallback="")
-                deepl_api = self.config.get("API", "deepl_api", fallback="")
-                yandex_api = self.config.get("API", "yandex_api", fallback="")
+                from core.secret_store import resolve_project_api_key
+                api_key = resolve_project_api_key(self.config, project_name, provider="llm")
+                deepl_api = resolve_project_api_key(self.config, project_name, provider="deepl")
+                yandex_api = resolve_project_api_key(self.config, project_name, provider="yandex")
                 startpromt = self.config.get("Startpromt", "startpromt", fallback="")
                 mcp_endpoint_id = self.config.get("MCP", "endpoint_id", fallback=None)
                 cache_enabled = self.config.getboolean("Features", "cache_enabled", fallback=False)
@@ -658,9 +685,17 @@ class MainWindow(QMainWindow):
                 self.config["ProjectInfo"]["max_retries"] = str(updated_data["max_retries"])
                 if "API" not in self.config:
                     self.config["API"] = {}
-                self.config["API"]["gemini_api_key"] = updated_data["api_key"]
-                self.config["API"]["deepl_api"] = updated_data["deepl_api"]
-                self.config["API"]["yandex_api"] = updated_data["yandex_api"]
+                from core.secret_store import store_project_api_keys
+                stored = store_project_api_keys(
+                    project_name,
+                    api_key=updated_data["api_key"],
+                    api_key_name=updated_data.get("api_key_name", ""),
+                    deepl_api=updated_data["deepl_api"],
+                    yandex_api=updated_data["yandex_api"],
+                )
+                self.config["API"]["gemini_api_key"] = stored["gemini_api_key"]
+                self.config["API"]["deepl_api"] = stored["deepl_api"]
+                self.config["API"]["yandex_api"] = stored["yandex_api"]
                 if "api_key_name" in updated_data and updated_data["api_key_name"]:
                     self.config["API"]["api_key_name"] = updated_data["api_key_name"]
                 if "Startpromt" not in self.config:
@@ -712,7 +747,7 @@ class MainWindow(QMainWindow):
     def refresh_ui_and_theme(self):
         import time
         t0 = time.perf_counter()
-        self.setWindowTitle(tr("main_window.title", "Novel Çeviri Aracı V3.1.2"))
+        self.setWindowTitle(tr("main_window.title", "Novel Çeviri Aracı V3.2.0"))
         if hasattr(self, "project_search_input"):
             self.project_search_input.setPlaceholderText(tr("main_window.search_project_placeholder", "🔍 Proje ara..."))
         if hasattr(self, "file_search_input"):
@@ -846,6 +881,38 @@ class MainWindow(QMainWindow):
         update_dashboard_stats(self)
         refresh_terminology_page(self)
         refresh_text_editor_page(self)
+        self._check_legacy_error_markers(self.current_project_path)
+
+    def _check_legacy_error_markers(self, project_path: str):
+        """Eski projelerdeki 'Çeviri hatası' işaretçili dosyaları tespit eder ve kullanıcıya sorar."""
+        if not project_path:
+            return
+        if not hasattr(self, "_prompted_error_marker_projects"):
+            self._prompted_error_marker_projects = set()
+        if project_path in self._prompted_error_marker_projects:
+            return
+        self._prompted_error_marker_projects.add(project_path)
+
+        from core.translation_error_utils import find_legacy_error_marker_files, requeue_error_marker_files
+        markers = find_legacy_error_marker_files(project_path)
+        if not markers:
+            return
+
+        reply = QMessageBox.question(
+            self,
+            tr("main_window.legacy_error_markers_title", "Hatalı Çeviri Dosyaları Tespit Edildi"),
+            tr(
+                "main_window.legacy_error_markers_body",
+                "Bu projede 'Çeviri hatası' işaretçisi içeren {count} adet eski çeviri dosyası bulundu.\n\n"
+                "Bunları yeniden çeviri kuyruğuna almak ister misiniz? (Hayır derseniz dosyalara dokunulmaz.)",
+            ).format(count=len(markers)),
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        if reply == QMessageBox.StandardButton.Yes:
+            requeued = requeue_error_marker_files(project_path, markers)
+            if requeued > 0:
+                self.refresh_file_list_with_os_scan()
 
     def refresh_file_list_with_os_scan(self):
         """Kullanıcı yenileme butonuna bastığında çalışır: os.listdir ile canlı tarama yapar, DB'yi günceller ve UI'ı yeniler."""

@@ -1,28 +1,14 @@
-# Byte-compiled / optimized / DLL files
+
 __pycache__/
 *.py[cod]
 *$py.class
-
-# C extensions
 *.so
-## Bölüm - 509 ##
-
-## Bölüm - 529 ##
-# Distribution / packaging
-oydvar/
-#AppConfigs/*.json
 .Python
-oydvar/
 build/
-odyvar/
 develop-eggs/
 dist/
 downloads/
 eggs/
-ayır.py
-test/
-test2/
-test3/
 .eggs/
 lib/
 lib64/
@@ -35,18 +21,9 @@ share/python-wheels/
 .installed.cfg
 *.egg
 MANIFEST
-
-# PyInstaller
-#  Usually these files are written by a python script from a template
-#  before PyInstaller builds the exe, so as to inject date/other infos into it.
 *.manifest
-
-
-# Installer logs
 pip-log.txt
 pip-delete-this-directory.txt
-
-# Unit test / coverage reports
 htmlcov/
 .tox/
 .nox/
@@ -60,35 +37,19 @@ coverage.xml
 .hypothesis/
 .pytest_cache/
 cover/
-
-# Translations
 *.mo
 *.pot
-
-# Django stuff:
 *.log
 local_settings.py
 db.sqlite3
 db.sqlite3-journal
-
-# Flask stuff:
 instance/
 .webassets-cache
-
-# Scrapy stuff:
 .scrapy
-
-# Sphinx documentation
 docs/_build/
-
-# PyBuilder
 .pybuilder/
 target/
-
-# Jupyter Notebook
 .ipynb_checkpoints
-
-# IPython
 profile_default/
 ipython_config.py
 
@@ -189,38 +150,13 @@ cython_debug/
 #  refer to https://docs.cursor.com/context/ignore-files
 .cursorignore
 .cursorindexingignore
-/Kumo desu ga
-bitmezpara/cmplt/bitmezpara_20260701_233656.epub
-/bitmezpara
-/cdiliculti
-/expdungeon
-/killthehero
-/lvl1archmage
-/shelteradmin
-/warpgame
 deneme.py
-/Deneme
 duzenle.py
-free-translate-update.md
-/cultivation-online
-/goktasi
-/kapalıbeta
-bugfix.md
-/test4
 AppConfigs/request_count.json
 AppConfigs/request_stats.json
 /Project
-/1test
 AppConfigs/app.log.1
-/boyutsimyacı
-/boyutsimyacı
-deneme.py
-/TestProject
-AppConfigs/APIKeys/MCP/default_gemini.txt
-tests/__init__.py
-/tests
-pytest.ini
-/AppConfigs/Promts
-/AppConfigs/APIKeys/MCP
+/.VSCodeCounter
 /AppConfigs/APIKeys
+/AppConfigs/Promts
 AppConfigs/APIKeys/MCP/default_gemini.txt

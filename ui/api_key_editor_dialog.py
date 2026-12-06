@@ -39,14 +39,26 @@ def load_files_to_combo(combobox, subfolder):
     combobox.addItem(tr("new_project.combo_select", "Seçiniz..."), None)
     if os.path.exists(folder):
         files = sorted([f for f in os.listdir(folder) if f.endswith('.txt')])
+        is_apikeys = subfolder.strip('/\\') == 'APIKeys'
         for f in files:
             file_path = os.path.join(folder, f)
+            key_name = f.replace('.txt', '')
             try:
-                with open(file_path, 'r', encoding='utf-8') as file:
-                    content = file.read().strip()
-                # Item text: Dosya Adı, Item Data: Dosya İçeriği
-                combobox.addItem(f.replace('.txt', ''), content)
-            except:
+                content = None
+                if is_apikeys:
+                    from core.secret_store import get_secret, is_placeholder
+                    content = get_secret(f'apikey:{key_name}')
+                    if not content:
+                        with open(file_path, 'r', encoding='utf-8') as file:
+                            raw = file.read().strip()
+                        if raw and not is_placeholder(raw):
+                            content = raw
+                else:
+                    with open(file_path, 'r', encoding='utf-8') as file:
+                        content = file.read().strip()
+                # Item text: Dosya Adı, Item Data: Anahtar veya Dosya İçeriği
+                combobox.addItem(key_name, content)
+            except Exception:
                 pass
 
 
@@ -108,12 +120,20 @@ class ApiKeyEditorDialog(QDialog):
         
     def on_key_selected(self, current, prev):
         if not current: return
-        filename = current.text() + ".txt"
+        key_name = current.text()
+        from core.secret_store import get_secret, is_placeholder
+        secret_val = get_secret(f"apikey:{key_name}")
+        if secret_val:
+            self.name_input.setText(key_name)
+            self.key_input.setText(secret_val)
+            return
+        filename = key_name + ".txt"
         path = os.path.join(self.keys_folder, filename)
         if os.path.exists(path):
             with open(path, 'r', encoding='utf-8') as f:
-                self.name_input.setText(current.text())
-                self.key_input.setText(f.read().strip())
+                raw = f.read().strip()
+                self.name_input.setText(key_name)
+                self.key_input.setText("" if is_placeholder(raw) else raw)
                 
     def new_key(self):
         self.key_list.clearSelection()
@@ -132,8 +152,14 @@ class ApiKeyEditorDialog(QDialog):
         path = os.path.join(self.keys_folder, safe_name + ".txt")
         
         try:
-            with open(path, 'w', encoding='utf-8') as f:
-                f.write(key)
+            from core.secret_store import KEYRING_PLACEHOLDER, is_keyring_available, set_secret
+            set_secret(f"apikey:{safe_name}", key)
+            if is_keyring_available():
+                with open(path, 'w', encoding='utf-8') as f:
+                    f.write(KEYRING_PLACEHOLDER)
+            else:
+                with open(path, 'w', encoding='utf-8') as f:
+                    f.write(key)
             self.load_keys()
             QMessageBox.information(self, tr("menu_bar.msg_save_success_title", "Başarılı"), tr("apikey_editor.msg_save_success", "API Anahtarı kaydedildi."))
         except Exception as e:
@@ -144,8 +170,12 @@ class ApiKeyEditorDialog(QDialog):
         if not current: return
         
         if QMessageBox.question(self, tr("prompt_editor.btn_delete", "Sil"), tr("apikey_editor.msg_delete_confirm", "Emin misiniz?")) == QMessageBox.StandardButton.Yes:
-            path = os.path.join(self.keys_folder, current.text() + ".txt")
+            key_name = current.text()
+            path = os.path.join(self.keys_folder, key_name + ".txt")
             try:
-                os.remove(path)
+                from core.secret_store import delete_secret
+                delete_secret(f"apikey:{key_name}")
+                if os.path.exists(path):
+                    os.remove(path)
                 self.load_keys()
             except: pass

@@ -274,185 +274,164 @@ class FileTableInteractions:
 
     def delete_file_entry(self, row, target="both"):
         """
-        Seçili satırdaki hedeflenen dosyayı (orijinal, çevrilmiş, her ikisi veya birleştirilmiş) 
-        kullanıcı onayından sonra diskten ve veritabanından siler, tabloyu/UI'ı yeniler.
+        Seçili satırdaki hedeflenen dosyayı (orijinal, çevrilmiş, her ikisi veya birleştirilmiş)
+        kullanıcı onayından sonra geri dönüşüm kutusuna gönderir ve veritabanını/tabloyu günceller.
         target: 'original', 'translated', 'both', 'completed'
         """
         if not self.win.current_project_path:
-            QMessageBox.warning(self.win, tr("main_window.msg_structure_error_title", "Hata"),
-                                tr("menu_bar.msg_json_project_not_selected_body", "Lütfen önce bir proje seçin."))
+            QMessageBox.warning(
+                self.win,
+                tr("main_window.msg_structure_error_title", "Hata"),
+                tr("menu_bar.msg_json_project_not_selected_body", "Lütfen önce bir proje seçin."),
+            )
             return
 
         pp = self.win.current_project_path
-        orig_item = self.win.file_table.item(row, 1)
-        trans_item = self.win.file_table.item(row, 2)
-        status_item = self.win.file_table.item(row, 3)
+        entry = self._get_row_entry(row, pp)
+        if not entry:
+            return
 
-        original_file_name = orig_item.text() if orig_item else ""
-        translated_file_name = trans_item.text() if trans_item else ""
-        status = status_item.text() if status_item else ""
+        from core.file_deletion import plan_deletion
+        planned_paths = plan_deletion([entry], target)
+        existing_paths = [p for p in planned_paths if os.path.exists(p)]
 
-        has_orig = bool(original_file_name and original_file_name not in ("Orijinali Yok", "N/A", "", tr("file_table.status_no_original", "Orijinali Yok")))
-        has_trans = bool(translated_file_name and translated_file_name not in ("Yok", "", tr("file_table.none", "Yok")))
-        is_merged = target == "completed" or "Birleştirildi" in status or tr("file_table.status_merged", "Birleştirildi") in status or original_file_name == "N/A"
+        if not self._confirm_deletion(target, existing_paths or planned_paths, entry):
+            return
 
-        # Onay mesajı metni
-        if target == "original":
-            confirm_msg = tr("file_table.delete_confirm_orig", f"Yalnızca orijinal dosyayı ({original_file_name}) silmek istediğinize emin misiniz?")
-        elif target == "translated":
-            confirm_msg = tr("file_table.delete_confirm_trans", f"Yalnızca çevrilmiş dosyayı ({translated_file_name}) silmek istediğinize emin misiniz?")
-        elif is_merged or target == "completed":
-            confirm_msg = tr("file_table.delete_confirm_merged", f"Birleştirilmiş/EPUB dosyasını ({translated_file_name}) silmek istediğinize emin misiniz?")
-        else:
-            display_name = original_file_name or translated_file_name or f"Satır {row + 1}"
-            confirm_msg = tr("file_table.delete_confirm_both", f"Seçili tüm dosyaları silmek istediğinize emin misiniz?\n\n{display_name}")
-
-        reply = QMessageBox.question(
-            self.win,
-            tr("file_table.delete_confirm_title", "Dosyayı Sil"),
-            confirm_msg,
-            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-            QMessageBox.StandardButton.No
-        )
-        if reply != QMessageBox.StandardButton.Yes:
+        if not self._trash_or_confirm_permanent(existing_paths):
             return
 
         from core.database_manager import DatabaseManager
         db_mgr = DatabaseManager(pp)
-        db_entries = db_mgr.get_all_files() if db_mgr.db_exists() else []
-
-        target_db_entry = None
-        for entry in db_entries:
-            if has_orig and entry.get("original_file_name") == original_file_name:
-                target_db_entry = entry
-                break
-            if has_trans and entry.get("translated_file_name") == translated_file_name:
-                target_db_entry = entry
-                break
-
-        if target_db_entry:
-            sort_key = target_db_entry["sort_key"]
-        elif is_merged:
-            sort_key = f"merged_{translated_file_name.replace('.txt', '').replace('.json', '').replace('.epub', '')}"
-        elif has_orig:
-            sort_key = original_file_name.replace(".txt", "")
-        else:
-            sort_key = translated_file_name.replace("translated_", "").replace(".txt", "")
-
-        download_folder = get_subfolder_path(pp, 'download')
-        translate_folder = get_subfolder_path(pp, 'translate')
-        completed_folder = get_subfolder_path(pp, 'completed')
-
-        if is_merged or target == "completed":
-            if translated_file_name and translated_file_name not in ("Yok", ""):
-                cmplt_path = os.path.join(completed_folder, translated_file_name)
-                if os.path.exists(cmplt_path):
-                    try:
-                        os.remove(cmplt_path)
-                    except Exception as e:
-                        QMessageBox.warning(self.win, tr("file_table.delete_error_title", "Silme Hatası"),
-                                            tr("file_table.delete_error_body", f"Dosya silinemedi:\n{e}"))
-            db_mgr.delete_file(sort_key)
-
-        elif target == "original":
-            if has_orig:
-                orig_path = os.path.join(download_folder, original_file_name)
-                if os.path.exists(orig_path):
-                    try:
-                        os.remove(orig_path)
-                    except Exception as e:
-                        QMessageBox.warning(self.win, tr("file_table.delete_error_title", "Silme Hatası"),
-                                            tr("file_table.delete_error_body", f"Orijinal dosya silinemedi:\n{e}"))
-
-            if has_trans:
-                if target_db_entry:
-                    updated_entry = dict(target_db_entry)
-                    updated_entry["original_file_name"] = "Orijinali Yok"
-                    updated_entry["original_file_path"] = ""
-                    updated_entry["display_status"] = f"Orijinali Yok, {updated_entry.get('translation_status', 'Çevrildi')}"
-                    db_mgr.upsert_single_file(updated_entry)
-                else:
-                    db_mgr.upsert_single_file({
-                        "sort_key": sort_key,
-                        "original_file_name": "Orijinali Yok",
-                        "original_file_path": "",
-                        "translated_file_name": translated_file_name,
-                        "translated_file_path": os.path.join(translate_folder, translated_file_name),
-                        "translation_status": "Çevrildi",
-                        "is_translated": True,
-                        "display_status": "Orijinali Yok, Çevrildi"
-                    })
-            else:
-                db_mgr.delete_file(sort_key)
-
-        elif target == "translated":
-            if has_trans:
-                trans_path = os.path.join(translate_folder, translated_file_name)
-                cmplt_path = os.path.join(completed_folder, translated_file_name)
-                if os.path.exists(trans_path):
-                    try:
-                        os.remove(trans_path)
-                    except Exception as e:
-                        QMessageBox.warning(self.win, tr("file_table.delete_error_title", "Silme Hatası"),
-                                            tr("file_table.delete_error_body", f"Çevrilmiş dosya silinemedi:\n{e}"))
-                elif os.path.exists(cmplt_path):
-                    try:
-                        os.remove(cmplt_path)
-                    except Exception as e:
-                        QMessageBox.warning(self.win, tr("file_table.delete_error_title", "Silme Hatası"),
-                                            tr("file_table.delete_error_body", f"Çevrilmiş dosya silinemedi:\n{e}"))
-
-            if has_orig:
-                if target_db_entry:
-                    updated_entry = dict(target_db_entry)
-                    updated_entry["translated_file_name"] = ""
-                    updated_entry["translated_file_path"] = ""
-                    updated_entry["translation_status"] = "Çevrilmedi"
-                    updated_entry["is_translated"] = False
-                    updated_entry["display_status"] = "İndirildi"
-                    db_mgr.upsert_single_file(updated_entry)
-                else:
-                    db_mgr.upsert_single_file({
-                        "sort_key": sort_key,
-                        "original_file_name": original_file_name,
-                        "original_file_path": os.path.join(download_folder, original_file_name),
-                        "translated_file_name": "",
-                        "translated_file_path": "",
-                        "translation_status": "Çevrilmedi",
-                        "is_translated": False,
-                        "display_status": "İndirildi"
-                    })
-            else:
-                db_mgr.delete_file(sort_key)
-
-        else: # target == "both"
-            if has_orig:
-                orig_path = os.path.join(download_folder, original_file_name)
-                if os.path.exists(orig_path):
-                    try:
-                        os.remove(orig_path)
-                    except Exception:
-                        pass
-            if has_trans:
-                trans_path = os.path.join(translate_folder, translated_file_name)
-                cmplt_path = os.path.join(completed_folder, translated_file_name)
-                if os.path.exists(trans_path):
-                    try:
-                        os.remove(trans_path)
-                    except Exception:
-                        pass
-                elif os.path.exists(cmplt_path):
-                    try:
-                        os.remove(cmplt_path)
-                    except Exception:
-                        pass
-
-            db_mgr.delete_file(sort_key)
+        self._update_db_after_deletion(db_mgr, entry, target)
 
         if hasattr(self.win, "update_file_list_from_selection"):
             self.win.update_file_list_from_selection()
         else:
             self.win.file_table.removeRow(row)
+
+    def _get_row_entry(self, row: int, project_path: str) -> dict | None:
+        """Satırın FileListManager/DB veri kaydını döndürür."""
+        item0 = self.win.file_table.item(row, 0)
+        if item0 is not None:
+            data = item0.data(Qt.ItemDataRole.UserRole)
+            if isinstance(data, dict) and data.get("sort_key"):
+                return data
+
+        from core.file_list_manager import FileListManager
+        entries = FileListManager(project_path).get_file_list_data().get("sorted_entries", [])
+        if 0 <= row < len(entries):
+            return entries[row]
+        return None
+
+    def _confirm_deletion(self, target: str, paths: list[str], entry: dict) -> bool:
+        """Dosya sayısı ve ilk birkaç dosya adıyla silme onayı ister."""
+        from core.file_deletion import format_deletion_preview, is_merged_entry
+
+        count, preview = format_deletion_preview(paths)
+        if not preview:
+            fallback_name = entry.get("original_file_name") or entry.get("translated_file_name") or entry.get("sort_key", "")
+            preview = "• {name}".format(name=fallback_name)
+            count = 1 if fallback_name else 0
+
+        if target == "original":
+            key = "file_table.delete_confirm_orig_count"
+            default = "Yalnızca orijinal dosya ({count} dosya) geri dönüşüm kutusuna taşınacak:\n\n{files}\n\nDevam etmek istiyor musunuz?"
+        elif target == "translated":
+            key = "file_table.delete_confirm_trans_count"
+            default = "Yalnızca çevrilmiş dosya ({count} dosya) geri dönüşüm kutusuna taşınacak:\n\n{files}\n\nDevam etmek istiyor musunuz?"
+        elif is_merged_entry(entry) or target == "completed":
+            key = "file_table.delete_confirm_merged_count"
+            default = "Birleştirilmiş/EPUB dosyası ({count} dosya) geri dönüşüm kutusuna taşınacak:\n\n{files}\n\nDevam etmek istiyor musunuz?"
+        else:
+            key = "file_table.delete_confirm_both_count"
+            default = "Seçili {count} dosya geri dönüşüm kutusuna taşınacak:\n\n{files}\n\nDevam etmek istiyor musunuz?"
+
+        confirm_msg = tr(key, default).format(count=count, files=preview)
+        reply = QMessageBox.question(
+            self.win,
+            tr("file_table.delete_confirm_title", "Dosyayı Sil"),
+            confirm_msg,
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        return reply == QMessageBox.StandardButton.Yes
+
+    def _trash_or_confirm_permanent(self, paths: list[str]) -> bool:
+        """Dosyaları geri dönüşüm kutusuna taşır; başarısızsa ayrıca kalıcı silme onayı ister."""
+        if not paths:
+            return True
+
+        from core.file_deletion import format_deletion_preview, move_to_trash
+        _, failed = move_to_trash(paths)
+        if not failed:
+            return True
+
+        failed_paths = [p for p, _ in failed]
+        count, preview = format_deletion_preview(failed_paths)
+        perm_msg = tr(
+            "file_table.delete_permanent_confirm_body",
+            "{count} dosya geri dönüşüm kutusuna taşınamadı:\n\n{files}\n\nKalıcı olarak silmek istiyor musunuz?",
+        ).format(count=count, files=preview)
+
+        reply = QMessageBox.question(
+            self.win,
+            tr("file_table.delete_permanent_confirm_title", "Kalıcı Silme Onayı"),
+            perm_msg,
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        if reply != QMessageBox.StandardButton.Yes:
+            return False
+
+        all_ok = True
+        for path in failed_paths:
+            try:
+                if os.path.exists(path):
+                    os.remove(path)
+            except Exception as e:
+                all_ok = False
+                QMessageBox.warning(
+                    self.win,
+                    tr("file_table.delete_error_title", "Silme Hatası"),
+                    tr("file_table.delete_error_body", "Dosya silinemedi:\n{error}").format(error=e),
+                )
+        return all_ok
+
+    def _update_db_after_deletion(self, db_mgr, entry: dict, target: str):
+        """Silme sonrası veritabanı kaydını günceller veya kaldırır."""
+        from core.file_deletion import has_original_file, has_translated_file, is_merged_entry
+
+        sort_key = entry.get("sort_key", "")
+        if not sort_key:
+            return
+
+        if is_merged_entry(entry) or target in ("completed", "both"):
+            db_mgr.delete_file(sort_key)
+            return
+
+        if target == "original":
+            if has_translated_file(entry):
+                updated = dict(entry)
+                updated["original_file_name"] = "Orijinali Yok"
+                updated["original_file_path"] = ""
+                updated["display_status"] = f"Orijinali Yok, {updated.get('translation_status', 'Çevrildi')}"
+                db_mgr.upsert_single_file(updated)
+            else:
+                db_mgr.delete_file(sort_key)
+            return
+
+        if target == "translated":
+            if has_original_file(entry):
+                updated = dict(entry)
+                updated["translated_file_name"] = ""
+                updated["translated_file_path"] = ""
+                updated["translation_status"] = "Çevrilmedi"
+                updated["is_translated"] = False
+                updated["display_status"] = "İndirildi"
+                db_mgr.upsert_single_file(updated)
+            else:
+                db_mgr.delete_file(sort_key)
 
     def _open_path(self, path):
         try:

@@ -13,12 +13,12 @@ KULLANIM KOMUTLARI:
 
 2. Taşınabilir ZIP Paketi (Portable ZIP Archive):
    python setup.py portable   (veya python setup.py zip)
-   -> Çıktı: dist/NovelCeviriAraci-3.0.0-Portable.zip
+   -> Çıktı: dist/NovelCeviriAraci-3.2.0-Portable.zip
    -> build işlemini tamamlar ve klasörü otomatik olarak tek bir ZIP dosyası yapar.
 
 3. Windows Kurulum Dosyası (.msi Setup Installer):
    python setup.py bdist_msi
-   -> Çıktı: dist/NovelCeviriAraci-3.0.0-win64.msi
+   -> Çıktı: dist/NovelCeviriAraci-3.2.0-win64.msi
    -> Windows Program Files içerisine kurulum yapar.
    -> Masaüstü ve Başlat Menüsü'ne kısayol ekler.
    -> Program Ekle/Kaldır'a simgesiyle birlikte kaydolur.
@@ -50,6 +50,7 @@ PYTHON KURULU OLMAYAN SİSTEMLER İÇİN ÖNEMLİ PARAMETRELER:
 import sys
 import os
 import shutil
+import importlib.util
 
 # Windows konsolunda Türkçe karakterlerin düzgün görünmesi için UTF-8 ayarı
 if sys.stdout and hasattr(sys.stdout, "reconfigure"):
@@ -61,7 +62,7 @@ if sys.stdout and hasattr(sys.stdout, "reconfigure"):
 # --- Bilgilendirme ve Yardım Metni ---
 HELP_BANNER = """
 ======================================================================
-  Novel Çeviri Aracı (v3.1.1) - cx_Freeze Dağıtım Sistemi
+  Novel Çeviri Aracı (v3.2.0) - cx_Freeze Dağıtım Sistemi
 ======================================================================
 Komutlar:
   1. python setup.py build         -> Taşınabilir klasör (Portable)
@@ -101,8 +102,8 @@ elif "zip" in sys.argv:
 from cx_Freeze import setup, Executable
 
 APP_NAME = "NovelCeviriAraci"
-APP_VERSION = "3.1.1"
-APP_TITLE = "Novel Çeviri Aracı v3.1.1"
+APP_VERSION = "3.2.0"
+APP_TITLE = "Novel Çeviri Aracı v3.2.0"
 AUTHOR = "UtkuCanC"
 AUTHOR_EMAIL = "utkucancanatan@gmail.com"
 MAIN_SCRIPT = "main_window.py"
@@ -129,22 +130,29 @@ try:
         "core",
         "core.chapter_check_worker",
         "core.database_manager",
+        "core.file_deletion",
         "core.file_list_manager",
         "core.free_translators",
+        "core.lang_utils",
+        "core.llm_errors",
         "core.llm_provider",
         "core.localization",
         "core.merge_controller",
         "core.path_resolver",
         "core.process_controller",
         "core.project_manager",
+        "core.secret_store",
         "core.startup_worker",
+        "core.system_actions",
         "core.temizlik",
         "core.theme_defaultCreate",
         "core.theme_engine",
         "core.token_controller",
         "core.translation_controller",
+        "core.translation_error_utils",
         "core.ui_state_manager",
         "core.utils",
+        "core.validators",
 
         # Core Workers
         "core.workers",
@@ -156,12 +164,14 @@ try:
         "core.workers.ml_terminology_extractor",
         "core.workers.ml_terminology_worker",
         "core.workers.prompt_generator",
+        "core.workers.rate_limitter",
         "core.workers.split_worker",
         "core.workers.text_utils",
         "core.workers.token_count_worker",
         "core.workers.token_counter",
         "core.workers.translation_error_check_worker",
         "core.workers.translation_quality_checker",
+        "core.workers.translation_worker",
 
         # UI Modülleri
         "ui",
@@ -200,6 +210,10 @@ try:
         # Terminoloji Modülü
         "terminology.terminology_manager",
     ]
+    if importlib.util.find_spec("keyring.backends.Windows") is not None:
+        includes.append("keyring.backends.Windows")
+    else:
+        print("[UYARI] keyring kurulu değil; Windows Credential Manager arka ucu derlemeye dahil edilmedi.")
 
     # --------------------------------------------------------------------------
     # 2. Harici Python Paketleri (Packages)
@@ -209,7 +223,6 @@ try:
         "sqlite3",
         "requests",
         "google.genai",
-        "transformers",
         "matplotlib",
         "bs4",
         "openai",
@@ -226,7 +239,16 @@ try:
         "ui",
         "core",
         "terminology",
+        "jaraco.classes",
+        "jaraco.functools",
+        "jaraco.context",
+        "more_itertools",
     ]
+    for _opt_pkg in ("keyring", "keyring.backends", "win32ctypes", "send2trash"):
+        if importlib.util.find_spec(_opt_pkg) is not None:
+            packages.append(_opt_pkg)
+        else:
+            print(f"[UYARI] '{_opt_pkg}' kurulu değil; derlemeye dahil edilmedi (pip install -r requirements.txt).")
 
     # --------------------------------------------------------------------------
     # 3. Dahil Edilecek Ek Dosyalar ve Klasörler (Include Files)
@@ -241,6 +263,7 @@ try:
     # İkonlar
     add_file_if_exists("logo64.ico", "logo64.ico")
     add_file_if_exists("logo256.ico", "logo256.ico")
+    add_file_if_exists("splash.jpeg", "splash.jpeg")
 
     # Yapılandırma, Terminoloji, Dil ve Tema Klasörleri
     add_file_if_exists("config", "config")

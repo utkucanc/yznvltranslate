@@ -430,42 +430,66 @@ class NewProjectDialog(QDialog):
         models = []
         try:
             from google import genai
-            candidate_folders = [get_config_path('APIKeys'), get_config_path('APIKeys/MCP')]
-            for folder in candidate_folders:
-                if not os.path.exists(folder):
-                    continue
-                key_files = [f for f in os.listdir(folder) if f.endswith('.txt')]
-                for kf in key_files:
-                    try:
-                        with open(os.path.join(folder, kf), 'r', encoding='utf-8') as f:
-                            lines = [line.strip() for line in f.read().splitlines() if line.strip()]
-                        for k in lines:
-                            try:
-                                client = genai.Client(api_key=k)
-                                fetched = []
-                                for m in client.models.list():
-                                    supported = getattr(m, 'supported_actions', []) or getattr(m, 'supported_generation_methods', [])
-                                    if not supported or 'generateContent' in supported:
-                                        name = m.name.replace('models/', '') if hasattr(m, 'name') and m.name else str(m)
-                                        if name and name not in fetched:
-                                            fetched.append(name)
-                                if fetched:
-                                    models = fetched
-                                    break
-                            except Exception:
-                                pass
-                        if models:
-                            break
-                    except Exception:
-                        pass
-                if models:
-                    break
+            from core.secret_store import get_secret, is_placeholder
+            from core.llm_provider import load_api_keys
+
+            candidate_keys = []
+            apikeys_dir = get_config_path('APIKeys')
+            if os.path.exists(apikeys_dir):
+                for kf in sorted(f for f in os.listdir(apikeys_dir) if f.endswith('.txt')):
+                    name = kf[:-4]
+                    val = get_secret(f'apikey:{name}')
+                    if not val:
+                        try:
+                            with open(os.path.join(apikeys_dir, kf), 'r', encoding='utf-8') as f:
+                                raw = f.read().strip()
+                            if raw and not is_placeholder(raw):
+                                val = raw
+                        except Exception:
+                            pass
+                    if val:
+                        candidate_keys.append(val)
+
+            mcp_dir = get_config_path('APIKeys/MCP')
+            if os.path.exists(mcp_dir):
+                for kf in sorted(f for f in os.listdir(mcp_dir) if f.endswith('.txt')):
+                    candidate_keys.extend(load_api_keys(kf[:-4]))
+
+            for k in candidate_keys:
+                try:
+                    client = genai.Client(api_key=k)
+                    fetched = []
+                    for m in client.models.list():
+                        supported = getattr(m, 'supported_actions', []) or getattr(m, 'supported_generation_methods', [])
+                        if not supported or 'generateContent' in supported:
+                            name = m.name.replace('models/', '') if hasattr(m, 'name') and m.name else str(m)
+                            if name and name not in fetched:
+                                fetched.append(name)
+                    if fetched:
+                        models = fetched
+                        break
+                except Exception:
+                    pass
         except Exception as e:
             app_logger.debug(tr_log('ui.new_project_dialog', 561, f'Gemini model listesi alınırken uyarı: {e}'))
         if not models:
             models = ['gemini-2.5-flash', 'gemini-2.5-pro', 'gemini-2.0-flash', 'gemini-2.0-flash-lite', 'gemini-1.5-flash', 'gemini-1.5-pro']
         self.model_combo.clear()
         self.model_combo.addItems(models)
+
+    def accept(self):
+        from PyQt6.QtWidgets import QMessageBox
+        from core.validators import validate_project_name
+
+        ok, reason = validate_project_name(self.projectNameInput.text())
+        if not ok:
+            QMessageBox.warning(
+                self,
+                tr('main_window.msg_project_invalid_name_title', 'Geçersiz Proje Adı'),
+                reason,
+            )
+            return
+        super().accept()
 
     def get_data(self):
         """

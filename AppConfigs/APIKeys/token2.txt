@@ -1,1 +1,1 @@
-token2
+__KEYRING__

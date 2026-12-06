@@ -14,6 +14,11 @@ SUBFOLDER_ALIASES = {
     "completed": ["completed", "cmplt"],
     "config": ["config"]
 }
+App_Main_Folders = {
+    "config": ["Config"],
+    "AppConfigs": ["AppConfigs"],
+    "Project": ["Project"]
+}
 
 
 def get_project_dir(base_dir: str, project_name: str, create_if_new: bool = False) -> str:
@@ -53,7 +58,27 @@ def get_subfolder_path(project_path: str, folder_type: str, create: bool = False
     if create:
         os.makedirs(default_path, exist_ok=True)
     return default_path
-
+class get_appFolders_path():
+    """
+    Uygulamanın kurulu olduğu dizini çekmek için kullanılır.
+    """
+    
+    def cfg():
+        project_path = os.getcwd()
+        aliases = App_Main_Folders.get("config","config")
+        default_path = os.path.join(project_path,aliases[0])
+        return default_path
+    def acfg():
+        project_path = os.getcwd()
+        aliases = App_Main_Folders.get("AppConfigs","Appconfig")
+        default_path = os.path.join(project_path,aliases[0])
+        return default_path
+    def prj():
+        project_path = os.getcwd()
+        aliases = App_Main_Folders.get("Project","project")
+        default_path = os.path.join(project_path,aliases[0])
+        return default_path
+    
 
 def is_old_project_structure(base_dir: str, project_name: str) -> bool:
     """Projenin eski dosya yapısında olup olmadığını tespit eder."""
