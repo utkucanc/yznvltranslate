@@ -57,8 +57,8 @@ def save_setting(key: str, value) -> bool:
         settings = _load_settings()
         settings[key] = value
         os.makedirs(os.path.dirname(_SETTINGS_PATH), exist_ok=True)
-        with open(_SETTINGS_PATH, 'w', encoding='utf-8') as f:
-            json.dump(settings, f, ensure_ascii=False, indent=2)
+        from core.utils import atomic_write_json
+        atomic_write_json(_SETTINGS_PATH, settings, ensure_ascii=False, indent=2)
         return True
     except Exception as e:
         logger.error(tr_log('core.free_translators', 70, f'Ayar kaydedilemedi ({key}): {e}'))
@@ -142,8 +142,8 @@ def save_free_translators_config(data: dict) -> bool:
         if 'google_proxy' in data:
             settings['google_proxy'] = data['google_proxy']
         os.makedirs(os.path.dirname(_SETTINGS_PATH), exist_ok=True)
-        with open(_SETTINGS_PATH, 'w', encoding='utf-8') as f:
-            json.dump(settings, f, ensure_ascii=False, indent=2)
+        from core.utils import atomic_write_json
+        atomic_write_json(_SETTINGS_PATH, settings, ensure_ascii=False, indent=2)
         return True
     except Exception as e:
         logger.error(tr_log('core.free_translators', 125, f'Free translators ayarları kaydedilemedi: {e}'))

@@ -45,7 +45,9 @@
     "legacy_error_markers_title": "Hatalı Çeviri Dosyaları Tespit Edildi",
     "legacy_error_markers_body": "Bu projede 'Çeviri hatası' işaretçisi içeren {count} adet eski çeviri dosyası bulundu.\n\nBunları yeniden çeviri kuyruğuna almak ister misiniz? (Hayır derseniz dosyalara dokunulmaz.)",
     "msg_delete_project_confirm_title": "Proje Sil",
-    "msg_delete_project_confirm_body": "'{}' projesini ve tüm içeriğini silmek istediğinize emin misiniz? Bu işlem geri alınamaz.",
+    "msg_delete_project_confirm_body": "'{}' projesi geri dönüşüm kutusuna taşınacak. Geri yüklerseniz API anahtarlarını Proje Ayarları'ndan yeniden girmeniz gerekir.",
+    "msg_delete_project_permanent_title": "Kalıcı Silme Onayı",
+    "msg_delete_project_permanent_body": "'{name}' projesi geri dönüşüm kutusuna taşınamadı ({error}).\n\nKalıcı olarak silinsin mi? Bu işlem geri alınamaz.",
     "msg_delete_project_success_title": "Başarılı",
     "msg_delete_project_success_body": "'{}' projesi başarıyla silindi.",
     "msg_delete_project_error_title": "Silme Hatası",
@@ -230,6 +232,7 @@
   },
   "project_settings": {
     "window_title": "'{}' Ayarları",
+    "hint_missing_keyring": "Anahtar boşsa veya proje başka bilgisayardan taşındıysa anahtarı yeniden girin.",
     "label_provider_select": "Çeviri Sağlayıcısı:",
     "label_source_lang": "Kaynak Dil:",
     "provider_llm": "Yapay Zeka (LLM / MCP)",
@@ -248,6 +251,8 @@
     "checkbox_cache_tooltip": "Aynı metin tekrar çevrildiğinde API çağrısı yapmadan önbellekten döner.",
     "checkbox_terminology": "Terminoloji Hafızası (Terminology Memory)",
     "checkbox_terminology_tooltip": "Proje terminoloji sözlüğünü otomatik olarak prompta ekler.",
+    "checkbox_auto_terminology_extraction": "Otomatik terim çıkarma",
+    "checkbox_auto_terminology_extraction_tooltip": "Terim listesi boşsa çeviri başlangıcında bir kez LLM ile otomatik terim çıkarır.",
     "group_advanced": "Performans ve Altyapı",
     "checkbox_async": "Asenkron Çeviri [RPM Değeri Önemli]",
     "checkbox_async_tooltip": "Çevirileri aynı anda başlatarak performansı ciddi oranda arttırır.",
@@ -378,6 +383,9 @@
     "msg_no_original_body": "Orijinal dosya bulunamadı:\n{}",
     "msg_no_api_key_title": "API Anahtarı Yok",
     "msg_no_api_key_body": "Proje ayarlarında API anahtarı tanımlı değil.",
+    "msg_no_api_or_mcp_body": "Proje ayarlarında API anahtarı veya MCP endpoint tanımlı değil.",
+    "msg_unsupported_provider_title": "Desteklenmeyen Sağlayıcı",
+    "msg_unsupported_provider_body": "Tekrar Çevir şu anda yalnızca LLM/MCP sağlayıcılarını destekler. Seçili sağlayıcı: '{provider}'.",
     "translating": "⏳ Çevriliyor...",
     "msg_translate_error_title": "Çeviri Hatası",
     "msg_translate_start_fail": "Tekrar çeviri başlatılamadı:\n{}",
@@ -552,6 +560,9 @@
     "btn_import": "📥 İçe Aktar",
     "btn_export": "📤 Dışa Aktar",
     "btn_clear_all": "🧹 Tümünü Temizle",
+    "btn_retry_auto_extract": "🔁 Otomatik çıkarmayı yeniden dene",
+    "msg_retry_auto_extract_title": "Otomatik Çıkarma Sıfırlandı",
+    "msg_retry_auto_extract_body": "Otomatik terim çıkarma bayrağı sıfırlandı. Terim listesi boşsa bir sonraki çeviri başlangıcında tekrar denenecektir.",
     "stat_total": "Toplam Terim",
     "stat_approved": "Onaylı",
     "stat_pending": "Gözden Geçirilecek",
@@ -995,6 +1006,15 @@
   "translation_ctrl": {
     "status_stopping": "Durum: Önceki çeviri durduruluyor...",
     "stop_timeout_title": "Durdurma Zaman Aşımı",
+    "missing_keyring_title": "API Anahtarı Bulunamadı",
+    "missing_keyring_body": "Bu projenin API anahtarı bu bilgisayarın kimlik bilgisi deposunda bulunamadı. Proje başka bir bilgisayardan taşınmış olabilir. Proje Ayarları'ndan anahtarı yeniden girin.",
     "stop_timeout_body": "Önceki çeviri işlemi zamanında durdurulamadı. Lütfen birkaç saniye bekleyip tekrar deneyin."
+  },
+  "translation_worker": {
+    "errors_persist_failed": "Uyarı: Hata listesi (translation_errors.json) diske yazılamadı. Disk alanını ve dosya izinlerini kontrol edin."
+  },
+  "merge": {
+    "errors_json_unreadable_title": "Hata Dosyası Okunamadı",
+    "errors_json_unreadable_body": "translation_errors.json okunamadı; başarısız çeviriler atlanamayabilir. Devam edilsin mi?"
   }
 }

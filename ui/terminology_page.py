@@ -139,6 +139,12 @@ def _build_overview_card(win) -> QFrame:
     clear_btn.clicked.connect(lambda: _on_clear_terms(win))
     top_row.addWidget(clear_btn)
 
+    retry_extract_btn = QPushButton(tr("terminology.btn_retry_auto_extract", "🔁 Otomatik çıkarmayı yeniden dene"))
+    retry_extract_btn.setObjectName("smallBtn")
+    retry_extract_btn.setStyleSheet(f"color: {ACCENT_BLUE};")
+    retry_extract_btn.clicked.connect(lambda: _on_retry_auto_extract(win))
+    top_row.addWidget(retry_extract_btn)
+
     lay.addLayout(top_row)
 
     row = QHBoxLayout()
@@ -156,6 +162,27 @@ def _build_overview_card(win) -> QFrame:
     win.term_page_overview_row.setLayout(row)
     lay.addWidget(win.term_page_overview_row)
     return frame
+
+
+def _on_retry_auto_extract(win):
+    """Bir sonraki çeviri başlangıcında terim sayısı 0 ise otomatik çıkarmanın tekrar denenmesini sağlar."""
+    pp = getattr(win, "current_project_path", None)
+    if not pp:
+        QMessageBox.warning(win, tr("main_window.msg_project_not_selected_title", "Proje Seçilmedi"), tr("main_window.msg_project_not_selected_body", "Lütfen önce bir proje seçin."))
+        return
+    try:
+        from terminology.terminology_manager import TerminologyManager
+        TerminologyManager(pp).reset_auto_extract_attempted()
+        QMessageBox.information(
+            win,
+            tr("terminology.msg_retry_auto_extract_title", "Otomatik Çıkarma Sıfırlandı"),
+            tr(
+                "terminology.msg_retry_auto_extract_body",
+                "Otomatik terim çıkarma bayrağı sıfırlandı. Terim listesi boşsa bir sonraki çeviri başlangıcında tekrar denenecektir.",
+            ),
+        )
+    except Exception as e:
+        QMessageBox.warning(win, tr("main_window.msg_structure_error_title", "Hata"), str(e))
 
 
 def _mini_stat_widget(title: str, value: str, sub: str = "", color: str = None) -> QFrame:

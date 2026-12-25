@@ -63,6 +63,7 @@ def test_single_file_and_paragraph_paths_respect_terminology_mode(monkeypatch, t
         cache_enabled=False,
         terminology_enabled=True,
         terminology_mode="inject",
+        auto_terminology_extraction=False,
     )
     fake_p = MagicMock()
     fake_p.ep_id = "ep"
@@ -89,6 +90,7 @@ def test_single_file_and_paragraph_paths_respect_terminology_mode(monkeypatch, t
         cache_enabled=False,
         terminology_enabled=True,
         terminology_mode="prompt_block",
+        auto_terminology_extraction=False,
     )
     fake_p2 = MagicMock()
     fake_p2.ep_id = "ep"
@@ -126,6 +128,7 @@ def test_paragraph_path_inject_vs_prompt_block(monkeypatch, tmp_path):
             cache_enabled=False,
             terminology_enabled=True,
             terminology_mode=mode,
+            auto_terminology_extraction=False,
         )
         fake_p = MagicMock()
         fake_p.ep_id = "ep"
@@ -162,6 +165,7 @@ def test_batch_path_inject_vs_prompt_block(tmp_path):
             terminology_enabled=True,
             terminology_mode=mode,
             batch_enabled=True,
+            auto_terminology_extraction=False,
         )
         fake_p = MagicMock()
         fake_p.ep_id = "ep"

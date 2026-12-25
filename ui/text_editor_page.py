@@ -383,9 +383,8 @@ def save_current_editor_file(win):
         return
     try:
         content = win.editor_target_text.toPlainText()
-        os.makedirs(os.path.dirname(file_path), exist_ok=True)
-        with open(file_path, 'w', encoding='utf-8') as f:
-            f.write(content)
+        from core.utils import atomic_write_text
+        atomic_write_text(file_path, content, encoding='utf-8')
         win._editor_original_content = content
         win._editor_has_unsaved = False
         win.editor_save_status_lbl.setText('✓ Diske Kaydedildi')
@@ -407,25 +406,40 @@ def _retranslate_current_chapter(win):
     if not os.path.exists(dwnld_path):
         QMessageBox.warning(win, 'Hata', f'Orijinal kaynak dosya bulunamadı:\n{dwnld_path}')
         return
-    config_path = os.path.join(project_path, 'config', 'config.ini')
+    config_path = os.path.join(get_subfolder_path(project_path, 'config'), 'config.ini')
     if not os.path.exists(config_path):
         QMessageBox.warning(win, 'Hata', 'Proje config.ini dosyası bulunamadı.')
         return
     app_logger.info(tr_log('ui.text_editor_page', 570, f'Çeviri Başlıyor: {file_name}'))
     try:
-        cfg = configparser.ConfigParser()
-        cfg.read(config_path, encoding='utf-8')
-        from core.secret_store import resolve_project_api_key
-        api_key = resolve_project_api_key(cfg, os.path.basename(project_path), provider='llm')
-        startpromt = cfg.get('Startpromt', 'startpromt', fallback='')
-        if not api_key:
-            QMessageBox.warning(win, 'Hata', 'Proje ayarlarında API anahtarı tanımlı değil.')
+        from core.retranslate_helper import check_retranslation_ready, prepare_retranslation
+        provider_kind, startpromt, api_key, endpoint_id = prepare_retranslation(project_path)
+        ready, reason = check_retranslation_ready(provider_kind, api_key, endpoint_id)
+        if not ready:
+            if reason == 'unsupported_provider':
+                QMessageBox.warning(
+                    win,
+                    tr('text_editor.msg_unsupported_provider_title', 'Desteklenmeyen Sağlayıcı'),
+                    tr(
+                        'text_editor.msg_unsupported_provider_body',
+                        "Tekrar Çevir şu anda yalnızca LLM/MCP sağlayıcılarını destekler. Seçili sağlayıcı: '{provider}'.",
+                    ).format(provider=provider_kind),
+                )
+            else:
+                QMessageBox.warning(
+                    win,
+                    tr('text_editor.msg_no_api_key_title', 'API Anahtarı Yok'),
+                    tr(
+                        'text_editor.msg_no_api_or_mcp_body',
+                        'Proje ayarlarında API anahtarı veya MCP endpoint tanımlı değil.',
+                    ),
+                )
             return
         if hasattr(win, 'editor_retranslate_btn'):
             win.editor_retranslate_btn.setEnabled(False)
             win.editor_retranslate_btn.setText('⏳ Çevriliyor...')
         win._retranslate_thread = QThread()
-        win._retranslate_worker = RetranslateWorker(project_path, dwnld_path, startpromt, api_key)
+        win._retranslate_worker = RetranslateWorker(project_path, dwnld_path, startpromt, api_key, endpoint_id=endpoint_id)
         win._retranslate_worker.moveToThread(win._retranslate_thread)
 
         def _done(translated_text):

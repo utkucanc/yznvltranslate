@@ -39,8 +39,8 @@ def save_app_settings(settings: dict):
     """Ayarları AppConfigs/app_settings.json dosyasına kaydeder."""
     os.makedirs(os.path.dirname(APP_SETTINGS_FILE), exist_ok=True)
     try:
-        with open(APP_SETTINGS_FILE, 'w', encoding='utf-8') as f:
-            json.dump(settings, f, indent=2, ensure_ascii=False)
+        from core.utils import atomic_write_json
+        atomic_write_json(APP_SETTINGS_FILE, settings, indent=2, ensure_ascii=False)
     except Exception as e:
         app_logger.error(tr_log('ui.app_settings_dialog', 89, f'app_settings.json kaydedilemedi: {e}'))
 _CURRENT_APPLIED_THEME = None

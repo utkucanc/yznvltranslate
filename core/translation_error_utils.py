@@ -27,19 +27,48 @@ def is_error_marker_file(file_path: str) -> bool:
         return False
 
 
-def load_translation_errors(folder: str) -> dict:
-    """Belirtilen klasördeki `translation_errors.json` dosyasını güvenli biçimde okur."""
+def load_translation_errors_checked(folder: str) -> tuple[dict, bool]:
+    """
+    Belirtilen klasördeki `translation_errors.json` dosyasını okur.
+    Döndürür: `(errors_dict, ok)`
+      - Dosya yoksa: `({}, True)`
+      - Dosya var ve geçerli JSON dict ise: `(data, True)`
+      - Dosya var ama bozuk/okunamıyorsa: `({}, False)` ve uyarı loglanır.
+    """
     if not folder:
-        return {}
+        return {}, True
     err_path = os.path.join(folder, "translation_errors.json")
     if not os.path.isfile(err_path):
-        return {}
+        return {}, True
     try:
         with open(err_path, "r", encoding="utf-8") as f:
             data = json.load(f)
-        return data if isinstance(data, dict) else {}
-    except Exception:
-        return {}
+        if not isinstance(data, dict):
+            app_logger.warning(tr_log("core.translation_error_utils", 3, "translation_errors.json geçerli bir sözlük değil."))
+            return {}, False
+        return data, True
+    except Exception as exc:
+        app_logger.warning(tr_log("core.translation_error_utils", 4, f"translation_errors.json okunamadı ({type(exc).__name__}): {exc}"))
+        return {}, False
+
+
+def load_translation_errors(folder: str) -> dict:
+    """Belirtilen klasördeki `translation_errors.json` dosyasını güvenli biçimde okur."""
+    data, _ = load_translation_errors_checked(folder)
+    return data
+
+
+def should_proceed_with_errors_file(translate_dir: str, confirm_cb=None) -> bool:
+    """
+    Birleştirme/EPUB öncesinde `translation_errors.json` okunabilirliğini kontrol eder.
+    Dosya yoksa veya geçerliyse True; bozuk/okunamazsa `confirm_cb()` sonucunu döndürür.
+    """
+    _, ok = load_translation_errors_checked(translate_dir)
+    if ok:
+        return True
+    if confirm_cb is None:
+        return False
+    return bool(confirm_cb())
 
 
 def filter_valid_translated_files(file_paths: list[str]) -> tuple[list[str], int]:
@@ -96,7 +125,6 @@ def requeue_error_marker_files(project_path: str, marker_paths: list[str]) -> in
 
     translate_dir = get_subfolder_path(project_path, "translate")
     errors_path = os.path.join(translate_dir, "translation_errors.json")
-    errors_map = load_translation_errors(translate_dir)
 
     trashed, failed = move_to_trash(marker_paths)
     for failed_path, _ in failed:
@@ -110,12 +138,12 @@ def requeue_error_marker_files(project_path: str, marker_paths: list[str]) -> in
     db_mgr = DatabaseManager(project_path)
     db_entries = {e.get("translated_file_name"): e for e in (db_mgr.get_all_files() if db_mgr.db_exists() else [])}
 
+    new_error_entries: dict[str, str] = {}
     requeued = 0
     for path in trashed:
         base = os.path.basename(path)
         orig_name = base[len("translated_"):] if base.startswith("translated_") else base
-        if orig_name not in errors_map:
-            errors_map[orig_name] = "Eski hata işaretçisi temizlendi; yeniden çevrilecek."
+        new_error_entries[orig_name] = "Eski hata işaretçisi temizlendi; yeniden çevrilecek."
 
         entry = db_entries.get(base)
         if entry:
@@ -128,10 +156,15 @@ def requeue_error_marker_files(project_path: str, marker_paths: list[str]) -> in
             db_mgr.upsert_single_file(updated)
         requeued += 1
 
+    # Yazmadan hemen önce dosyayı yeniden oku (çalışan worker ile yarış riskini azaltmak için)
     try:
+        latest_errors = load_translation_errors(translate_dir)
+        for orig_name, reason in new_error_entries.items():
+            if orig_name not in latest_errors:
+                latest_errors[orig_name] = reason
         os.makedirs(translate_dir, exist_ok=True)
-        with open(errors_path, "w", encoding="utf-8") as f:
-            json.dump(errors_map, f, indent=4, ensure_ascii=False)
+        from core.utils import atomic_write_json
+        atomic_write_json(errors_path, latest_errors, indent=4, ensure_ascii=False)
     except Exception as exc:
         app_logger.warning(tr_log("core.translation_error_utils", 2, f"translation_errors.json güncellenemedi: {exc}"))
 

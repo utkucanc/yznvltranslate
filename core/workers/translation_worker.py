@@ -1,4 +1,5 @@
-from core.localization import tr_log
+from core.localization import tr, tr_log
+from core.utils import atomic_write_json, atomic_write_text, cleanup_stale_atomic_tmp
 from core.workers.text_utils import TextUtils
 import os
 import re
@@ -24,7 +25,7 @@ class TranslationWorker(QObject):
     progress = pyqtSignal(int, int)
     request_made = pyqtSignal()
 
-    def __init__(self, input_folder, output_folder, api_key, startpromt, model_version='gemini-2.5-flash', file_limit=None, max_retries=3, endpoint_id=None, endpoint_config=None, terminology_section='', project_path=None, cache_enabled=True, terminology_enabled=True, async_enabled=False, async_threads=3, batch_enabled=False, max_batch_chars=33000, max_chapters_per_batch=5, source_lang='en', translation_provider='llm', api_timeout_seconds=120, terminology_mode=None):
+    def __init__(self, input_folder, output_folder, api_key, startpromt, model_version='gemini-2.5-flash', file_limit=None, max_retries=3, endpoint_id=None, endpoint_config=None, terminology_section='', project_path=None, cache_enabled=True, terminology_enabled=True, async_enabled=False, async_threads=3, batch_enabled=False, max_batch_chars=33000, max_chapters_per_batch=5, source_lang='en', translation_provider='llm', api_timeout_seconds=120, terminology_mode=None, auto_terminology_extraction=True):
         super().__init__()
         self.input_folder = input_folder
         self.output_folder = output_folder
@@ -37,6 +38,7 @@ class TranslationWorker(QObject):
         self.is_paused = False
         self.translation_errors = {}
         self.error_log_path = os.path.join(self.output_folder, 'translation_errors.json')
+        self.errors_persist_failed = False
         self.shutdown_on_finish = False
         try:
             self.api_timeout_seconds = max(1, int(api_timeout_seconds))
@@ -50,6 +52,7 @@ class TranslationWorker(QObject):
         self.project_path = project_path
         self.cache_enabled = cache_enabled
         self.terminology_enabled = terminology_enabled
+        self.auto_terminology_extraction = bool(auto_terminology_extraction)
         raw_tmode = (terminology_mode or '').strip().lower()
         if not self.terminology_enabled:
             self.terminology_mode = 'off'
@@ -92,13 +95,31 @@ class TranslationWorker(QObject):
         self._terminology_manager = None
 
     def _save_errors_now(self):
-        """translation_errors sözlüğünü anında diske yazar (data_lock altında çağrılmalıdır)."""
+        """translation_errors sözlüğünü atomik olarak diske yazar (data_lock altında çağrılmalıdır)."""
         try:
             os.makedirs(os.path.dirname(self.error_log_path), exist_ok=True)
-            with open(self.error_log_path, 'w', encoding='utf-8') as f:
-                json.dump(self.translation_errors, f, indent=4, ensure_ascii=False)
-        except Exception:
-            pass
+            atomic_write_json(self.error_log_path, self.translation_errors, indent=4, ensure_ascii=False)
+        except Exception as exc:
+            self.errors_persist_failed = True
+            app_logger.error(
+                tr_log(
+                    'core.workers.translation_worker',
+                    99,
+                    f'translation_errors.json yazılamadı ({type(exc).__name__}): {exc}',
+                )
+            )
+
+    def _emit_errors_persist_warning_if_needed(self):
+        if self.errors_persist_failed:
+            msg = tr(
+                'translation_worker.errors_persist_failed',
+                'Uyarı: Hata listesi (translation_errors.json) diske yazılamadı. Disk alanını ve dosya izinlerini kontrol edin.',
+            )
+            app_logger.error(msg)
+            try:
+                self.error.emit(msg)
+            except RuntimeError:
+                pass
 
     def _record_error(self, file_name: str, reason: str):
         """Hatayı sözlüğe ekler ve anında translation_errors.json'a yazar."""
@@ -363,17 +384,23 @@ class TranslationWorker(QObject):
                 try:
                     from terminology.terminology_manager import TerminologyManager
                     self._terminology_manager = TerminologyManager(self.project_path)
-                    if self._terminology_manager.needs_extraction() and self.provider:
-                        app_logger.info(tr_log('core.workers.translation_worker', 437, 'Terminology listesi boş — otomatik terim çıkarma başlatılıyor...'))
-                        sample_text = self._terminology_manager.get_sample_text_from_project()
-                        if sample_text:
-                            count = self._terminology_manager.auto_extract_terms(sample_text, self.provider)
-                            if count > 0:
-                                app_logger.info(tr_log('core.workers.translation_worker', 442, f'Otomatik terim çıkarma: {count} terim eklendi.'))
-                            else:
-                                app_logger.info(tr_log('core.workers.translation_worker', 444, 'Otomatik terim çıkarma: terim bulunamadı.'))
+                    if len(self._terminology_manager.terms) == 0 and self.provider:
+                        if not self.auto_terminology_extraction:
+                            app_logger.info(tr_log('core.workers.translation_worker', 435, 'Otomatik terim çıkarma atlandı: proje ayarında kapalı.'))
+                        elif self._terminology_manager.auto_extract_attempted():
+                            app_logger.info(tr_log('core.workers.translation_worker', 436, 'otomatik terim çıkarma atlandı: daha önce denendi'))
                         else:
-                            app_logger.info(tr_log('core.workers.translation_worker', 446, 'Otomatik terim çıkarma: dwnld klasöründe örnek metin bulunamadı.'))
+                            app_logger.info(tr_log('core.workers.translation_worker', 437, 'Terminology listesi boş — otomatik terim çıkarma başlatılıyor...'))
+                            sample_text = self._terminology_manager.get_sample_text_from_project()
+                            if sample_text:
+                                count = self._terminology_manager.auto_extract_terms(sample_text, self.provider)
+                                if count > 0:
+                                    app_logger.info(tr_log('core.workers.translation_worker', 442, f'Otomatik terim çıkarma: {count} terim eklendi.'))
+                                else:
+                                    app_logger.info(tr_log('core.workers.translation_worker', 444, 'Otomatik terim çıkarma: terim bulunamadı.'))
+                            else:
+                                self._terminology_manager.mark_auto_extract_attempted(0)
+                                app_logger.info(tr_log('core.workers.translation_worker', 446, 'Otomatik terim çıkarma: dwnld klasöründe örnek metin bulunamadı.'))
                     if self.terminology_mode == 'prompt_block':
                         auto_section = self._terminology_manager.build_prompt_section()
                         if auto_section:
@@ -686,8 +713,7 @@ class TranslationWorker(QObject):
             return
         if para_status == 'OK' and para_result is not None:
             if not self.is_translation_failed(content_text, para_result, file_name):
-                with open(translated_file_path, 'w', encoding='utf-8') as f:
-                    f.write(para_result)
+                atomic_write_text(translated_file_path, para_result, encoding='utf-8')
                 with self.data_lock:
                     self.translated_count_session += 1
                     if self.file_limit is not None and self.translated_count_session >= self.file_limit:
@@ -718,8 +744,7 @@ class TranslationWorker(QObject):
                 with self.data_lock:
                     self.cache_hit_count += 1
                 app_logger.info(tr_log('core.workers.translation_worker', 667, f'Cache hit: {file_name}'))
-                with open(translated_file_path, 'w', encoding='utf-8') as f:
-                    f.write(cached_translation)
+                atomic_write_text(translated_file_path, cached_translation, encoding='utf-8')
                 with self.data_lock:
                     self.translated_count_session += 1
                     if file_name in self.translation_errors:
@@ -756,8 +781,7 @@ class TranslationWorker(QObject):
                 app_logger.warning(tr_log('core.workers.translation_worker', 761, f'Çeviri sonucu kalite kontrolünden geçemedi: {file_name}'))
                 self._record_error(file_name, 'Çeviri Hatası: Çeviri kalite kontrol başarısız (çevrilmemiş metin / benzerlik >= %80 / CJK)')
             else:
-                with open(translated_file_path, 'w', encoding='utf-8') as f:
-                    f.write(translated_text)
+                atomic_write_text(translated_file_path, translated_text, encoding='utf-8')
                 with self.data_lock:
                     self.translated_count_session += 1
                     if self.file_limit is not None and self.translated_count_session >= self.file_limit:
@@ -902,8 +926,7 @@ class TranslationWorker(QObject):
                     break
             translated_file_path = os.path.join(self.output_folder, f'translated_{file_name}')
             try:
-                with open(translated_file_path, 'w', encoding='utf-8') as f:
-                    f.write(chapter_text)
+                atomic_write_text(translated_file_path, chapter_text, encoding='utf-8')
                 with self.data_lock:
                     self.translated_count_session += 1
                     if file_name in self.translation_errors:
@@ -1029,6 +1052,7 @@ class TranslationWorker(QObject):
             total_files = len(files_to_translate)
             self.translated_count_session = 0
             app_logger.info(tr_log('core.workers.translation_worker', 1080, f'Ücretsiz Çeviri ({self.translation_provider}) başlatılıyor. Toplam: {total_files} dosya.'))
+            cleanup_stale_atomic_tmp(self.output_folder)
             if self.terminology_mode == 'off':
                 app_logger.info(tr_log('core.workers.translation_worker', 1082, 'Klasik çeviri yolunda terminoloji enjeksiyonu varsayılan olarak kapalı (off).'))
             elif self.project_path and self.terminology_enabled:
@@ -1065,8 +1089,7 @@ class TranslationWorker(QObject):
                         self._record_error(file_name, 'Çeviri Hatası: Çeviri kalite kontrol başarısız (çevrilmemiş metin / benzerlik >= %80 / CJK)')
                     else:
                         try:
-                            with open(translated_file_path, 'w', encoding='utf-8') as f:
-                                f.write(translated_text)
+                            atomic_write_text(translated_file_path, translated_text, encoding='utf-8')
                             with self.data_lock:
                                 self.translated_count_session += 1
                             self._clear_error(file_name)
@@ -1088,11 +1111,9 @@ class TranslationWorker(QObject):
             except RuntimeError:
                 pass
         finally:
-            try:
-                with open(self.error_log_path, 'w', encoding='utf-8') as f:
-                    json.dump(self.translation_errors, f, indent=4, ensure_ascii=False)
-            except Exception:
-                pass
+            with self.data_lock:
+                self._save_errors_now()
+            self._emit_errors_persist_warning_if_needed()
             app_logger.info(tr_log('core.workers.translation_worker', 1156, 'Ücretsiz Çeviri: finished sinyali gönderiliyor...'))
             try:
                 self.finished.emit(self.shutdown_on_finish)
@@ -1112,6 +1133,7 @@ class TranslationWorker(QObject):
             self._run_free_translation()
             return
         self.translation_start_time = time.time()
+        cleanup_stale_atomic_tmp(self.output_folder)
         self._init_cache_and_terminology()
         if os.path.exists(self.error_log_path):
             try:
@@ -1178,11 +1200,9 @@ class TranslationWorker(QObject):
             if self._cache:
                 elapsed = time.time() - self.translation_start_time if self.translation_start_time else 0
                 app_logger.info(tr_log('core.workers.translation_worker', 1269, f'Cache istatistikleri — Dosya Hit: {self.cache_hit_count}, Dosya Miss: {self.cache_miss_count}, Paragraf Hit: {self.paragraph_cache_hit_count}, Paragraf Miss: {self.paragraph_cache_miss_count}, API çağrısı: {self.api_request_count}, Süre: {elapsed:.1f}s'))
-            try:
-                with open(self.error_log_path, 'w', encoding='utf-8') as f:
-                    json.dump(self.translation_errors, f, indent=4, ensure_ascii=False)
-            except:
-                pass
+            with self.data_lock:
+                self._save_errors_now()
+            self._emit_errors_persist_warning_if_needed()
             app_logger.info(tr_log('core.workers.translation_worker', 1284, 'TranslationWorker: finished sinyali gönderiliyor...'))
             try:
                 self.finished.emit(self.shutdown_on_finish)

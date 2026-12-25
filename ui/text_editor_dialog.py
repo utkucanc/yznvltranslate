@@ -15,12 +15,13 @@ class RetranslateWorker(QObject):
     finished = pyqtSignal(str)
     error = pyqtSignal(str)
 
-    def __init__(self, project_path: str, original_path: str, startpromt: str, api_key: str):
+    def __init__(self, project_path: str, original_path: str, startpromt: str, api_key: str, endpoint_id: str=None):
         super().__init__()
         self.project_path = project_path
         self.original_path = original_path
         self.startpromt = startpromt
         self.api_key = api_key
+        self.endpoint_id = endpoint_id
 
     def run(self):
         try:
@@ -36,7 +37,8 @@ class RetranslateWorker(QObject):
             except Exception as te:
                 app_logger.warning(tr_log('ui.text_editor_dialog', 43, f'Terminoloji yüklenemedi: {te}'))
             from core.llm_provider import create_provider_from_config
-            provider = create_provider_from_config(self.project_path, self.api_key)
+            provider = create_provider_from_config(self.project_path, self.api_key, strict=True)
+            app_logger.info(tr_log('ui.text_editor_dialog', 48, f'Tekrar çeviri sağlayıcısı: id={provider.ep_id}, tür={provider.ep_type}'))
             full_prompt = self.startpromt
             if terminology_section:
                 full_prompt += '\n\n' + terminology_section
@@ -151,8 +153,8 @@ class TextEditorDialog(QDialog):
         """Dosyayı kaydeder."""
         try:
             content = self.text_edit.toPlainText()
-            with open(self.file_path, 'w', encoding='utf-8') as f:
-                f.write(content)
+            from core.utils import atomic_write_text
+            atomic_write_text(self.file_path, content, encoding='utf-8')
             self.original_content = content
             self.has_unsaved_changes = False
             self.change_indicator.setText(tr('text_editor.saved', '✓ Kaydedildi'))
@@ -184,22 +186,33 @@ class TextEditorDialog(QDialog):
             QMessageBox.warning(self, tr('text_editor.msg_no_original_title', 'Orijinal Dosya Yok'), tr('text_editor.msg_no_original_body', 'Orijinal dosya bulunamadı:\n{}').format(original_path))
             return
         try:
-            import configparser
-            config = configparser.ConfigParser()
-            config_path = os.path.join(self.project_path, 'config', 'config.ini')
-            if os.path.exists(config_path):
-                with open(config_path, 'r', encoding='utf-8') as f:
-                    config.read_file(f)
-            from core.secret_store import resolve_project_api_key
-            api_key = resolve_project_api_key(config, os.path.basename(self.project_path), provider='llm')
-            startpromt = config.get('Startpromt', 'startpromt', fallback='')
-            if not api_key:
-                QMessageBox.warning(self, tr('text_editor.msg_no_api_key_title', 'API Anahtarı Yok'), tr('text_editor.msg_no_api_key_body', 'Proje ayarlarında API anahtarı tanımlı değil.'))
+            from core.retranslate_helper import check_retranslation_ready, prepare_retranslation
+            provider_kind, startpromt, api_key, endpoint_id = prepare_retranslation(self.project_path)
+            ready, reason = check_retranslation_ready(provider_kind, api_key, endpoint_id)
+            if not ready:
+                if reason == 'unsupported_provider':
+                    QMessageBox.warning(
+                        self,
+                        tr('text_editor.msg_unsupported_provider_title', 'Desteklenmeyen Sağlayıcı'),
+                        tr(
+                            'text_editor.msg_unsupported_provider_body',
+                            "Tekrar Çevir şu anda yalnızca LLM/MCP sağlayıcılarını destekler. Seçili sağlayıcı: '{provider}'.",
+                        ).format(provider=provider_kind),
+                    )
+                else:
+                    QMessageBox.warning(
+                        self,
+                        tr('text_editor.msg_no_api_key_title', 'API Anahtarı Yok'),
+                        tr(
+                            'text_editor.msg_no_api_or_mcp_body',
+                            'Proje ayarlarında API anahtarı veya MCP endpoint tanımlı değil.',
+                        ),
+                    )
                 return
             self.retranslate_btn.setEnabled(False)
             self.retranslate_btn.setText(tr('text_editor.translating', '⏳ Çevriliyor...'))
             self._retranslate_thread = QThread()
-            self._retranslate_worker = RetranslateWorker(self.project_path, original_path, startpromt, api_key)
+            self._retranslate_worker = RetranslateWorker(self.project_path, original_path, startpromt, api_key, endpoint_id=endpoint_id)
             self._retranslate_worker.moveToThread(self._retranslate_thread)
             self._retranslate_thread.started.connect(self._retranslate_worker.run)
             self._retranslate_worker.finished.connect(self._on_retranslate_done)

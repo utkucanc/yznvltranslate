@@ -38,8 +38,8 @@ class TerminologyManager:
     def _save(self):
         os.makedirs(os.path.dirname(self.terms_file), exist_ok=True)
         try:
-            with open(self.terms_file, 'w', encoding='utf-8') as f:
-                json.dump(self.terms, f, indent=2, ensure_ascii=False)
+            from core.utils import atomic_write_json
+            atomic_write_json(self.terms_file, self.terms, indent=2, ensure_ascii=False)
         except Exception as e:
             app_logger.error(tr_log('terminology.terminology_manager', 89, f'Terminology dosyası kaydedilemedi: {e}'))
 
@@ -69,6 +69,71 @@ class TerminologyManager:
         """Terim listesi boşsa veya çok az terim varsa True döner — otomatik çıkarma tetiklenmeli."""
         return len(self.terms) < min_terms
 
+    def _get_config_path(self, create: bool=False) -> str:
+        from core.path_resolver import get_subfolder_path
+        cfg_dir = get_subfolder_path(self.project_path, 'config', create=create)
+        return os.path.join(cfg_dir, 'config.ini')
+
+    def auto_extract_attempted(self) -> bool:
+        """Proje config.ini içinde `[TerminologyOp] auto_extract_attempted` bayrağını okur."""
+        import configparser
+        cfg_path = self._get_config_path(create=False)
+        if not os.path.isfile(cfg_path):
+            return False
+        try:
+            cfg = configparser.ConfigParser()
+            with open(cfg_path, 'r', encoding='utf-8') as f:
+                cfg.read_file(f)
+            return cfg.getboolean('TerminologyOp', 'auto_extract_attempted', fallback=False)
+        except Exception:
+            return False
+
+    def mark_auto_extract_attempted(self, count: int=0):
+        """Proje config.ini dosyasına `[TerminologyOp]` otomatik çıkarma deneme kaydını yazar."""
+        import configparser
+        import datetime
+        from core.utils import atomic_open
+
+        cfg_path = self._get_config_path(create=True)
+        cfg = configparser.ConfigParser()
+        if os.path.isfile(cfg_path):
+            try:
+                with open(cfg_path, 'r', encoding='utf-8') as f:
+                    cfg.read_file(f)
+            except Exception:
+                pass
+        if not cfg.has_section('TerminologyOp'):
+            cfg.add_section('TerminologyOp')
+        cfg.set('TerminologyOp', 'auto_extract_attempted', 'true')
+        cfg.set('TerminologyOp', 'auto_extract_attempted_at', datetime.datetime.now().isoformat(timespec='seconds'))
+        cfg.set('TerminologyOp', 'auto_extract_result_count', str(int(count)))
+        with atomic_open(cfg_path, 'w', encoding='utf-8') as f:
+            cfg.write(f)
+
+    def reset_auto_extract_attempted(self):
+        """`[TerminologyOp] auto_extract_attempted` bayrağını temizler."""
+        import configparser
+        from core.utils import atomic_open
+
+        cfg_path = self._get_config_path(create=False)
+        if not os.path.isfile(cfg_path):
+            return
+        cfg = configparser.ConfigParser()
+        try:
+            with open(cfg_path, 'r', encoding='utf-8') as f:
+                cfg.read_file(f)
+        except Exception:
+            return
+        if cfg.has_section('TerminologyOp'):
+            changed = False
+            for opt in ('auto_extract_attempted', 'auto_extract_attempted_at', 'auto_extract_result_count'):
+                if cfg.has_option('TerminologyOp', opt):
+                    cfg.remove_option('TerminologyOp', opt)
+                    changed = True
+            if changed:
+                with atomic_open(cfg_path, 'w', encoding='utf-8') as f:
+                    cfg.write(f)
+
     def auto_extract_terms(self, sample_text: str, provider) -> int:
         """
         LLM ile metinden otomatik terim çıkarır.
@@ -82,7 +147,9 @@ class TerminologyManager:
         """
         if not sample_text or not provider:
             app_logger.warning(tr_log('terminology.terminology_manager', 133, 'Otomatik terim çıkarma: metin veya provider eksik.'))
+            self.mark_auto_extract_attempted(0)
             return 0
+        count = 0
         try:
             prompt = EXTRACTION_PROMPT.format(sample_text=sample_text)
             app_logger.info(tr_log('terminology.terminology_manager', 138, 'Otomatik terim çıkarma başlatıldı...'))
@@ -97,6 +164,11 @@ class TerminologyManager:
         except Exception as e:
             app_logger.error(tr_log('terminology.terminology_manager', 152, f'Otomatik terim çıkarma hatası: {e}'))
             return 0
+        finally:
+            try:
+                self.mark_auto_extract_attempted(count)
+            except Exception:
+                pass
 
     def _parse_extracted_terms(self, raw_response: str) -> int:
         """

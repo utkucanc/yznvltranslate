@@ -101,8 +101,8 @@ def format_deletion_preview(paths: list[str], max_names: int = 5) -> tuple[int, 
 
 def move_to_trash(paths: list[str]) -> tuple[list[str], list[tuple[str, Exception]]]:
     """
-    Verilen dosya yollarını `send2trash` ile geri dönüşüm kutusuna gönderir.
-    Var olmayan dosyalar atlanır.
+    Verilen dosya veya klasör yollarını `send2trash` ile geri dönüşüm kutusuna gönderir.
+    Var olmayan yollar atlanır.
 
     Returns:
         (trashed_paths, failed_items)
@@ -126,3 +126,47 @@ def move_to_trash(paths: list[str]) -> tuple[list[str], list[tuple[str, Exceptio
             failed.append((path, exc))
 
     return trashed, failed
+
+
+def delete_project_safe(
+    project_name: str,
+    project_path: str,
+    confirm_permanent=None,
+    base_dir: str | None = None,
+) -> tuple[bool, str, str]:
+    """
+    Proje klasörünü güvenli biçimde siler ve yalnızca klasör kaldırıldıktan
+    SONRA projeye ait keyring kayıtlarını (`delete_project_secrets`) temizler.
+
+    - Önce `move_to_trash([project_path])` denenir.
+    - Çöpe gönderme başarısızsa yalnızca `confirm_permanent(project_name, project_path, exc)`
+      True döndürürse `shutil.rmtree(project_path)` çağrılır.
+    - Kullanıcı iptal ederse veya silme başarısız olursa keyring kayıtlarına dokunulmaz.
+
+    Returns:
+        (success, status, error_message)
+        status: 'trashed' | 'permanent' | 'cancelled' | 'failed'
+    """
+    import shutil
+    from core.secret_store import delete_project_secrets
+
+    if not project_path or not os.path.exists(project_path):
+        delete_project_secrets(project_name, base_dir=base_dir)
+        return True, "trashed", ""
+
+    trashed, failed = move_to_trash([project_path])
+    if trashed and not failed:
+        delete_project_secrets(project_name, base_dir=base_dir)
+        return True, "trashed", ""
+
+    exc = failed[0][1] if failed else RuntimeError("send2trash başarısız oldu")
+    if confirm_permanent is None or not confirm_permanent(project_name, project_path, exc):
+        return False, "cancelled", ""
+
+    try:
+        shutil.rmtree(project_path)
+    except Exception as rm_exc:
+        return False, "failed", str(rm_exc)
+
+    delete_project_secrets(project_name, base_dir=base_dir)
+    return True, "permanent", ""

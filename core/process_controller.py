@@ -222,6 +222,24 @@ class EpubController:
         if not selected_files:
             QMessageBox.warning(self.win, 'Dosya Seçilmedi', 'Lütfen EPUB yapmak için en az bir çevrilmiş dosya seçin.')
             return
+        from core.localization import tr
+        from core.translation_error_utils import should_proceed_with_errors_file
+
+        def _confirm_unreadable():
+            reply = QMessageBox.question(
+                self.win,
+                tr('merge.errors_json_unreadable_title', 'Hata Dosyası Okunamadı'),
+                tr(
+                    'merge.errors_json_unreadable_body',
+                    'translation_errors.json okunamadı; başarısız çeviriler atlanamayabilir. Devam edilsin mi?',
+                ),
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No,
+            )
+            return reply == QMessageBox.StandardButton.Yes
+
+        if not should_proceed_with_errors_file(trslt_dir, confirm_cb=_confirm_unreadable):
+            return
         selected_files.sort(key=lambda x: natural_sort_key(os.path.basename(x)))
         self._stop_existing()
         output_folder = get_subfolder_path(project_path, 'completed', create=True)

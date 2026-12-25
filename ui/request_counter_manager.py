@@ -50,8 +50,8 @@ class RequestCounterManager:
     def _save_stats(self):
         """Detaylı istatistikleri kaydeder."""
         try:
-            with open(self.stats_file, 'w', encoding='utf-8') as f:
-                json.dump(self._stats, f, indent=2, ensure_ascii=False)
+            from core.utils import atomic_write_json
+            atomic_write_json(self.stats_file, self._stats, indent=2, ensure_ascii=False)
         except Exception as e:
             app_logger.error(tr_log('ui.request_counter_manager', 65, f'request_stats.json kaydedilemedi: {e}'))
 
@@ -111,8 +111,8 @@ class RequestCounterManager:
     def _save_legacy(self):
         data = {'count': self.count, 'last_date': self.last_date, 'last_model': self.last_model, 'last_api_key_name': self.last_api_key_name}
         try:
-            with open(self.count_file, 'w', encoding='utf-8') as f:
-                json.dump(data, f, indent=4)
+            from core.utils import atomic_write_json
+            atomic_write_json(self.count_file, data, indent=4, ensure_ascii=False)
         except Exception as e:
             app_logger.error(tr_log('ui.request_counter_manager', 136, f'request_count.json kaydedilemedi: {e}'))
 

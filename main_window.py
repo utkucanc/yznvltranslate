@@ -549,7 +549,8 @@ class MainWindow(QMainWindow):
                 if max_pages is not None:
                     self.config["ProjectInfo"]["max_pages"] = str(max_pages)
                 self.config["ProjectInfo"]["max_retries"] = str(max_retries)
-                from core.secret_store import store_project_api_keys
+                from core.secret_store import delete_project_secrets, store_project_api_keys
+                delete_project_secrets(project_name)
                 stored = store_project_api_keys(
                     project_name,
                     api_key=api_key,
@@ -575,7 +576,8 @@ class MainWindow(QMainWindow):
                     del self.config["MCP"]
                 config_dir = get_subfolder_path(base_path, "config", create=True)
                 config_path = os.path.join(config_dir, "config.ini")
-                with open(config_path, "w", encoding="utf-8") as configfile:
+                from core.utils import atomic_open
+                with atomic_open(config_path, "w", encoding="utf-8") as configfile:
                     self.config.write(configfile)
                 self.project_list.addItem(project_name)
                 try:
@@ -591,25 +593,53 @@ class MainWindow(QMainWindow):
                 QMessageBox.critical(self, tr("main_window.msg_generic_error_title", "Genel Hata"), tr("main_window.msg_generic_error_body", "Proje oluşturulurken beklenmeyen bir hata oluştu:\n{}").format(e))
 
     def delete_project_clicked(self):
-        import shutil
         current_item = self.project_list.currentItem()
         if not current_item:
             QMessageBox.warning(self, tr("main_window.msg_project_not_selected_title", "Proje Seçilmedi"), tr("main_window.msg_project_not_selected_body", "Lütfen silmek istediğiniz projeyi seçin."))
             return
         project_name = current_item.text()
-        reply = QMessageBox.question(self, tr("main_window.msg_delete_project_confirm_title", "Proje Sil"),
-                                     tr("main_window.msg_delete_project_confirm_body", "'{}' projesini ve tüm içeriğini silmek istediğinize emin misiniz? Bu işlem geri alınamaz.").format(project_name),
-                                     QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-                                     QMessageBox.StandardButton.No)
-        if reply == QMessageBox.StandardButton.Yes:
-            project_path = get_project_dir(os.getcwd(), project_name)
-            try:
-                shutil.rmtree(project_path)
-                self.project_list.takeItem(self.project_list.row(current_item))
-                QMessageBox.information(self, tr("main_window.msg_delete_project_success_title", "Başarılı"), tr("main_window.msg_delete_project_success_body", "'{}' projesi başarıyla silindi.").format(project_name))
-                self.update_file_list_from_selection()
-            except Exception as e:
-                QMessageBox.critical(self, tr("main_window.msg_delete_project_error_title", "Silme Hatası"), tr("main_window.msg_delete_project_error_body", "Proje silinirken bir hata oluştu:\n{}").format(e))
+        reply = QMessageBox.question(
+            self,
+            tr("main_window.msg_delete_project_confirm_title", "Proje Sil"),
+            tr(
+                "main_window.msg_delete_project_confirm_body",
+                "'{}' projesi geri dönüşüm kutusuna taşınacak. Geri yüklerseniz API anahtarlarını Proje Ayarları'ndan yeniden girmeniz gerekir.",
+            ).format(project_name),
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        if reply != QMessageBox.StandardButton.Yes:
+            return
+
+        from core.file_deletion import delete_project_safe
+        project_path = get_project_dir(os.getcwd(), project_name)
+
+        def _confirm_permanent(name, _path, exc):
+            perm_reply = QMessageBox.question(
+                self,
+                tr("main_window.msg_delete_project_permanent_title", "Kalıcı Silme Onayı"),
+                tr(
+                    "main_window.msg_delete_project_permanent_body",
+                    "'{name}' projesi geri dönüşüm kutusuna taşınamadı ({error}).\n\nKalıcı olarak silinsin mi? Bu işlem geri alınamaz.",
+                ).format(name=name, error=exc),
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No,
+            )
+            return perm_reply == QMessageBox.StandardButton.Yes
+
+        ok, status, err = delete_project_safe(
+            project_name,
+            project_path,
+            confirm_permanent=_confirm_permanent,
+        )
+        if status == "cancelled":
+            return
+        if ok:
+            self.project_list.takeItem(self.project_list.row(current_item))
+            QMessageBox.information(self, tr("main_window.msg_delete_project_success_title", "Başarılı"), tr("main_window.msg_delete_project_success_body", "'{}' projesi başarıyla silindi.").format(project_name))
+            self.update_file_list_from_selection()
+        else:
+            QMessageBox.critical(self, tr("main_window.msg_delete_project_error_title", "Silme Hatası"), tr("main_window.msg_delete_project_error_body", "Proje silinirken bir hata oluştu:\n{}").format(err))
 
     def open_project_settings_dialog(self):
         current_item = self.project_list.currentItem()
@@ -631,6 +661,7 @@ class MainWindow(QMainWindow):
         mcp_endpoint_id = None
         cache_enabled = False
         terminology_enabled = True
+        auto_terminology_extraction = True
         async_enabled = False
         async_threads = 3
         batch_enabled = False
@@ -652,6 +683,7 @@ class MainWindow(QMainWindow):
                 mcp_endpoint_id = self.config.get("MCP", "endpoint_id", fallback=None)
                 cache_enabled = self.config.getboolean("Features", "cache_enabled", fallback=False)
                 terminology_enabled = self.config.getboolean("Features", "terminology_enabled", fallback=True)
+                auto_terminology_extraction = self.config.getboolean("Features", "auto_terminology_extraction", fallback=True)
                 async_enabled = self.config.getboolean("Features", "async_enabled", fallback=False)
                 async_threads = self.config.getint("Features", "async_threads", fallback=3)
                 batch_enabled = self.config.getboolean("Batch", "batch_enabled", fallback=False)
@@ -664,7 +696,9 @@ class MainWindow(QMainWindow):
         self.max_retries = max_retries
         dialog = ProjectSettingsDialog(
             project_name, project_link, max_pages, api_key, startpromt, gemini_version,deepl_api,yandex_api, self,
-            mcp_endpoint_id=mcp_endpoint_id, terminology_enabled=terminology_enabled, async_enabled=async_enabled,
+            mcp_endpoint_id=mcp_endpoint_id, terminology_enabled=terminology_enabled,
+            auto_terminology_extraction=auto_terminology_extraction,
+            async_enabled=async_enabled,
             async_threads=async_threads, batch_enabled=batch_enabled,
             max_batch_chars=max_batch_chars, max_chapters_per_batch=max_chapters_per_batch,
             translation_provider=translation_provider, source_lang=source_lang
@@ -711,6 +745,7 @@ class MainWindow(QMainWindow):
                     self.config["Features"] = {}
                 self.config["Features"]["cache_enabled"] = str(updated_data.get("cache_enabled", True))
                 self.config["Features"]["terminology_enabled"] = str(updated_data.get("terminology_enabled", True))
+                self.config["Features"]["auto_terminology_extraction"] = str(updated_data.get("auto_terminology_extraction", True))
                 self.config["Features"]["async_enabled"] = str(updated_data.get("async_enabled", False))
                 self.config["Features"]["async_threads"] = str(updated_data.get("async_threads", 3))
                 if "Batch" not in self.config:
@@ -719,7 +754,8 @@ class MainWindow(QMainWindow):
                 self.config["Batch"]["max_batch_chars"] = str(updated_data.get("max_batch_chars", 33000))
                 self.config["Batch"]["max_chapters_per_batch"] = str(updated_data.get("max_chapters_per_batch", 5))
                 self.config["API"]["translation_provider"] = updated_data.get("translation_provider", "llm")
-                with open(config_path, "w", encoding="utf-8") as configfile:
+                from core.utils import atomic_open
+                with atomic_open(config_path, "w", encoding="utf-8") as configfile:
                     self.config.write(configfile)
                 QMessageBox.information(self, tr("main_window.msg_settings_saved_title", "Ayarlar Kaydedildi"), tr("main_window.msg_settings_saved_body", "'{}' projesinin ayarları başarıyla kaydedildi.").format(project_name))
                 self.update_file_list_from_selection()

@@ -329,16 +329,18 @@ class LLMProvider:
         """Endpoint bilgilerini döndürür (UI için)."""
         return {'id': self.ep_id, 'name': self.ep_name, 'type': self.ep_type, 'model_id': self.model_id, 'base_url': self.base_url or '(varsayılan)'}
 
-def create_provider_from_config(project_path: str, fallback_api_key: str=None) -> LLMProvider:
+def create_provider_from_config(project_path: str, fallback_api_key: str=None, strict: bool=False) -> LLMProvider:
     """
     Proje config'inden veya global ayarlardan bir LLMProvider oluşturur.
 
-    Proje config'inde `mcp_endpoint_id` varsa onu kullanır,
-    yoksa global aktif endpoint'i kullanır,
-    o da yoksa fallback_api_key ile Gemini provider oluşturur.
+    Proje config'inde `[MCP] endpoint_id` varsa onu kullanır.
+    - `strict=True` iken proje endpoint_id yüklenemezse global endpoint'e veya
+      `legacy_gemini`'ye DÜŞMEZ; açık bir `ValueError` fırlatır.
+    - `strict=False` (varsayılan) iken eski geri dönüş davranışı korunur.
     """
     import configparser
-    config_path = os.path.join(project_path, 'config', 'config.ini')
+    from core.path_resolver import get_subfolder_path
+    config_path = os.path.join(get_subfolder_path(project_path, 'config'), 'config.ini')
     config = configparser.ConfigParser()
     project_endpoint_id = None
     api_key = fallback_api_key
@@ -347,27 +349,40 @@ def create_provider_from_config(project_path: str, fallback_api_key: str=None) -
         try:
             with open(config_path, 'r', encoding='utf-8') as f:
                 config.read_file(f)
-            project_endpoint_id = config.get('MCP', 'endpoint_id', fallback=None)
+            raw_ep = config.get('MCP', 'endpoint_id', fallback=None)
+            project_endpoint_id = raw_ep.strip() if raw_ep and raw_ep.strip() else None
             api_timeout = config.getint('API', 'api_timeout_seconds', fallback=DEFAULT_REQUEST_TIMEOUT)
             if not api_key:
                 from core.secret_store import resolve_project_api_key
                 api_key = resolve_project_api_key(config, os.path.basename(project_path), provider='llm') or None
-        except Exception:
-            pass
+        except Exception as e:
+            app_logger.warning(tr_log('core.llm_provider', 355, f"Proje config.ini okunamadı: {e}"))
+            if strict:
+                raise ValueError(f"Proje config.ini okunamadı: {e}") from e
     if project_endpoint_id:
         try:
-            return LLMProvider(endpoint_id=project_endpoint_id, timeout=api_timeout)
+            provider = LLMProvider(endpoint_id=project_endpoint_id, timeout=api_timeout)
+            app_logger.info(tr_log('core.llm_provider', 362, f"Sağlayıcı seçildi: endpoint_id={provider.ep_id}, tür={provider.ep_type}"))
+            return provider
         except Exception as e:
+            if strict:
+                raise ValueError(
+                    f"Projede seçili MCP endpoint'i '{project_endpoint_id}' MCP_Endpoints.json içinde bulunamadı"
+                ) from e
             app_logger.warning(tr_log('core.llm_provider', 374, f"Proje endpoint'i yüklenemedi ({project_endpoint_id}): {e}"))
     try:
         active = get_active_endpoint()
         if active:
             pool = KeyPool(active['id'])
             if pool.has_keys():
-                return LLMProvider(endpoint=active, timeout=api_timeout)
+                provider = LLMProvider(endpoint=active, timeout=api_timeout)
+                app_logger.info(tr_log('core.llm_provider', 378, f"Sağlayıcı seçildi (global): endpoint_id={provider.ep_id}, tür={provider.ep_type}"))
+                return provider
     except Exception as e:
         app_logger.warning(tr_log('core.llm_provider', 385, f'Global endpoint yüklenemedi: {e}'))
     if api_key:
         api_rpm = config.getint('API', 'api_rpm', fallback=0)
-        return LLMProvider(endpoint={'id': 'legacy_gemini', 'name': 'Eski Gemini', 'type': 'gemini', 'model_id': 'gemini-2.5-flash', 'base_url': None, 'use_key_rotation': False, 'headers': {}, 'rpm': api_rpm}, api_key=api_key, timeout=api_timeout)
+        provider = LLMProvider(endpoint={'id': 'legacy_gemini', 'name': 'Eski Gemini', 'type': 'gemini', 'model_id': 'gemini-2.5-flash', 'base_url': None, 'use_key_rotation': False, 'headers': {}, 'rpm': api_rpm}, api_key=api_key, timeout=api_timeout)
+        app_logger.info(tr_log('core.llm_provider', 388, f"Sağlayıcı seçildi (legacy): endpoint_id={provider.ep_id}, tür={provider.ep_type}"))
+        return provider
     raise ValueError("Hiçbir LLM endpoint'i veya API anahtarı bulunamadı.")

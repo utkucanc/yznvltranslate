@@ -62,6 +62,7 @@ class ProjectSettingsDialog(QDialog):
     def __init__(self, project_name, project_link, max_pages, api_key, start_promt,
                  gemini_version, deepl_api, yandex_api, parent=None,
                  mcp_endpoint_id=None, terminology_enabled=True,
+                 auto_terminology_extraction=True,
                  async_enabled=False, async_threads=3,
                  batch_enabled=False, max_batch_chars=33000, max_chapters_per_batch=5,
                  translation_provider="llm", source_lang=None):
@@ -141,7 +142,7 @@ class ProjectSettingsDialog(QDialog):
             api_key, deepl_api, yandex_api, mcp_endpoint_id,
             async_enabled, async_threads,
             batch_enabled, max_batch_chars, max_chapters_per_batch,
-            terminology_enabled
+            terminology_enabled, auto_terminology_extraction
         ), 1)
         cols.addWidget(self._vline())
         cols.addLayout(self._build_column3(start_promt), 1)
@@ -226,7 +227,7 @@ class ProjectSettingsDialog(QDialog):
     def _build_column2(self, api_key, deepl_api, yandex_api, mcp_endpoint_id,
                        async_enabled, async_threads,
                        batch_enabled, max_batch_chars, max_chapters_per_batch,
-                       terminology_enabled):
+                       terminology_enabled, auto_terminology_extraction=True):
         col = QVBoxLayout()
         col.setSpacing(8)
         col.addWidget(self._section_title('2. ' + tr('new_project.col2_title', 'Proje Ayarları')))
@@ -249,6 +250,16 @@ class ProjectSettingsDialog(QDialog):
         self.api_key_input.setText(api_key)
         self.api_key_input.setEchoMode(QLineEdit.EchoMode.Password)
         col.addWidget(self.api_key_input)
+        if not (api_key or '').strip():
+            hint = QLabel(
+                tr(
+                    'project_settings.hint_missing_keyring',
+                    'Anahtar boşsa veya proje başka bilgisayardan taşındıysa anahtarı yeniden girin.',
+                )
+            )
+            hint.setWordWrap(True)
+            hint.setStyleSheet(f'color: {TEXT_DIM}; font-size: 10px;')
+            col.addWidget(hint)
 
         # DeepL grubu
         self.deepl_group = QGroupBox(tr('project_settings.group_deepl', 'DeepL API Key (Ücretli)'))
@@ -311,6 +322,17 @@ class ProjectSettingsDialog(QDialog):
                'Proje terminoloji sözlüğünü otomatik olarak prompta ekler.')
         )
         feat_lay.addWidget(self.terminology_checkbox)
+        self.auto_extract_checkbox = QCheckBox(
+            tr('project_settings.checkbox_auto_terminology_extraction', 'Otomatik terim çıkarma')
+        )
+        self.auto_extract_checkbox.setChecked(bool(auto_terminology_extraction))
+        self.auto_extract_checkbox.setToolTip(
+            tr(
+                'project_settings.checkbox_auto_terminology_extraction_tooltip',
+                'Terim listesi boşsa çeviri başlangıcında bir kez LLM ile otomatik terim çıkarır.',
+            )
+        )
+        feat_lay.addWidget(self.auto_extract_checkbox)
         col.addWidget(self.features_group)
 
         # Performans grubu
@@ -556,6 +578,7 @@ class ProjectSettingsDialog(QDialog):
             'Startpromt':           self.startpromtinput.toPlainText(),
             'mcp_endpoint_id':      mcp_endpoint_id,
             'terminology_enabled':  self.terminology_checkbox.isChecked(),
+            'auto_terminology_extraction': self.auto_extract_checkbox.isChecked(),
             'async_enabled':        self.async_checkbox.isChecked(),
             'async_threads':        self.async_threads_spinbox.value(),
             'batch_enabled':        self.batch_checkbox.isChecked(),

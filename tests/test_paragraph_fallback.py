@@ -24,6 +24,7 @@ def _make_worker(tmp_path):
         project_path=str(tmp_path),
         cache_enabled=False,
         terminology_enabled=False,
+        auto_terminology_extraction=False,
     )
     return worker, in_dir, out_dir
 
@@ -88,7 +89,7 @@ def test_paragraph_count_mismatch_rejected_and_falls_back(monkeypatch, tmp_path)
     ])
     fake_provider = MagicMock()
     fake_provider.ep_id = "default_gemini"
-    fake_provider.generate.side_effect = lambda _p: next(responses)
+    fake_provider.generate.side_effect = lambda _p, **_kw: next(responses)
     worker.provider = fake_provider
     monkeypatch.setattr(worker, "is_translation_failed", lambda *_a, **_kw: False)
 

@@ -117,6 +117,10 @@ Yeni projeler `Project/<ProjeAdı>/` dizini altında otomatik oluşturulur:
 - `completed/`: Birleştirilmiş `.txt` ve `.epub` çıktıları.
 - `config/`: Projeye özel `config.ini`, `terminology.json` ve `translation_errors.json` verileri.
 
+### Anahtarlar bilgisayara özeldir
+
+API anahtarları işletim sisteminin kimlik bilgisi deposunda (Windows Credential Manager / `keyring`) saklandığı için doğrudan ilgili bilgisayarın kullanıcı profiline bağlıdır. Proje klasörlerinde yalnızca `__KEYRING__` yer tutucusu tutulur. Bir projeyi başka bir bilgisayara taşıdığınızda veya geri yüklediğinizde, çeviriye başlamadan önce **Proje Ayarları**'ndan API anahtarlarını yeniden girmeniz gerekir.
+
 ---
 
 ## 📜 Sürüm Geçmişi (Changelog)
@@ -142,4 +146,4 @@ Yeni projeler `Project/<ProjeAdı>/` dizini altında otomatik oluşturulur:
 | 1.9.4 | Çevirilecek dosya sayısının sınırlandırılması (`file_limit`) getirildi. |
 | 1.9.3 | Bölüm başlığı kontrolü getirildi. |
 
-![alt](https://github.com/utkucanc/yznvltranslate/blob/main/diagram.png?raw=true)
+[![Architecture diagram of utkucanc/yznvltranslate](https://gitdiagram.com/utkucanc/yznvltranslate/diagram.png)](https://gitdiagram.com/utkucanc/yznvltranslate?utm_source=readme&utm_medium=picture)

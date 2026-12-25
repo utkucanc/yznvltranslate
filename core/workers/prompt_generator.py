@@ -423,7 +423,8 @@ class PromptGeneratorDialog(QDialog):
             if not cfg.has_section('Startpromt'):
                 cfg.add_section('Startpromt')
             cfg['Startpromt']['startpromt'] = prompt_text
-            with open(config_path, 'w', encoding='utf-8') as f:
+            from core.utils import atomic_open
+            with atomic_open(config_path, 'w', encoding='utf-8') as f:
                 cfg.write(f)
             app_logger.info(tr_log('core.workers.prompt_generator', 408, f'Prompt proje config.ini\'ye kaydedildi: {config_path}'))
         except Exception as e:

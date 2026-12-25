@@ -275,6 +275,41 @@ def delete_secret(name: str, base_dir: Optional[str] = None) -> bool:
     return _delete_legacy_secret(name, base_dir=base_dir)
 
 
+def delete_project_secrets(project_name: str, base_dir: Optional[str] = None) -> list[str]:
+    """
+    Verilen proje adına tam eşleşen keyring/yedek kayıtlarını siler:
+      - project:<ad>:gemini
+      - project:<ad>:deepl
+      - project:<ad>:yandex
+
+    Olmayan kayıtlar hata sayılmaz. Silinen kayıt adlarının listesini döndürür.
+    """
+    if not project_name or not str(project_name).strip():
+        return []
+
+    secret_names = [
+        f"project:{project_name}:gemini",
+        f"project:{project_name}:deepl",
+        f"project:{project_name}:yandex",
+    ]
+    deleted: list[str] = []
+    for name in secret_names:
+        existed = get_secret(name, base_dir=base_dir) is not None
+        delete_secret(name, base_dir=base_dir)
+        if existed:
+            deleted.append(name)
+
+    if deleted:
+        app_logger.info(
+            tr_log(
+                "core.secret_store",
+                16,
+                f"Proje anahtar kayıtları temizlendi ({project_name}): {len(deleted)} kayıt silindi.",
+            )
+        )
+    return deleted
+
+
 def resolve_project_api_key(
     config: configparser.ConfigParser,
     project_name: str,
@@ -316,6 +351,83 @@ def resolve_project_api_key(
 
     raw = config.get("API", "gemini_api_key", fallback="")
     return "" if is_placeholder(raw) else raw.strip()
+
+
+def missing_secret_reason(
+    config: configparser.ConfigParser,
+    project_name: str,
+    provider: str = "llm",
+    base_dir: Optional[str] = None,
+) -> Optional[str]:
+    """
+    Proje için API anahtarının neden bulunamadığını belirler:
+      - "placeholder_without_secret": `__KEYRING__` yer tutucusu var ancak bu bilgisayarın
+        kimlik bilgisi deposunda (keyring) gerçek anahtar bulunamadı.
+      - "not_configured": Anahtar hiç tanımlanmamış.
+      - None: Anahtar mevcut veya sağlayıcı anahtar gerektirmiyor (ör. google / yerel MCP).
+    """
+    prov = (provider or "llm").lower()
+    if prov == "google":
+        return None
+
+    if prov == "deepl":
+        if resolve_project_api_key(config, project_name, provider="deepl", base_dir=base_dir):
+            return None
+        raw = config.get("API", "deepl_api", fallback="") or config.get("DEEPL", "deepl_api", fallback="")
+        return "placeholder_without_secret" if is_placeholder(raw) else "not_configured"
+
+    if prov == "yandex":
+        if resolve_project_api_key(config, project_name, provider="yandex", base_dir=base_dir):
+            return None
+        raw = config.get("API", "yandex_api", fallback="") or config.get("YANDEX", "yandex_api", fallback="")
+        return "placeholder_without_secret" if is_placeholder(raw) else "not_configured"
+
+    # LLM / Gemini
+    if resolve_project_api_key(config, project_name, provider="llm", base_dir=base_dir):
+        return None
+
+    root = _get_base_dir(base_dir)
+    mcp_endpoint_id = config.get("MCP", "endpoint_id", fallback="").strip()
+    if mcp_endpoint_id:
+        from core.validators import slugify_endpoint_id
+        safe_ep = slugify_endpoint_id(mcp_endpoint_id)
+        if get_secret(f"mcp:{safe_ep}", base_dir=base_dir) or get_secret(f"mcp:{mcp_endpoint_id}", base_dir=base_dir):
+            return None
+        mcp_file = os.path.join(root, "AppConfigs", "APIKeys", "MCP", f"{safe_ep}.txt")
+        if os.path.isfile(mcp_file):
+            try:
+                with open(mcp_file, "r", encoding="utf-8") as f:
+                    if is_placeholder(f.read()):
+                        return "placeholder_without_secret"
+            except Exception:
+                pass
+        # Yerel/anahtarsız endpoint kontrolü (ör. Ollama / LM Studio)
+        try:
+            from core.llm_provider import get_endpoint_by_id
+            ep = get_endpoint_by_id(mcp_endpoint_id)
+            if ep:
+                base_url = (ep.get("base_url") or "").lower()
+                if "localhost" in base_url or "127.0.0.1" in base_url:
+                    return None
+        except Exception:
+            pass
+
+    raw_gemini = config.get("API", "gemini_api_key", fallback="")
+    if is_placeholder(raw_gemini):
+        return "placeholder_without_secret"
+
+    key_name = config.get("API", "api_key_name", fallback="").strip()
+    if key_name and key_name != "Varsayılan":
+        key_file = os.path.join(root, "AppConfigs", "APIKeys", f"{key_name}.txt")
+        if os.path.isfile(key_file):
+            try:
+                with open(key_file, "r", encoding="utf-8") as f:
+                    if is_placeholder(f.read()):
+                        return "placeholder_without_secret"
+            except Exception:
+                pass
+
+    return "not_configured"
 
 
 def store_project_api_keys(

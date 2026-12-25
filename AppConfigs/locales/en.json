@@ -45,7 +45,9 @@
     "legacy_error_markers_title": "Failed Translation Files Detected",
     "legacy_error_markers_body": "{count} legacy translation file(s) starting with 'Çeviri hatası' marker were found in this project.\n\nWould you like to move them back to the re-translation queue? (No files will be modified if you choose No.)",
     "msg_delete_project_confirm_title": "Delete Project",
-    "msg_delete_project_confirm_body": "Are you sure you want to delete project '{}' and all of its content? This action cannot be undone.",
+    "msg_delete_project_confirm_body": "Project '{}' will be moved to the Recycle Bin. If you restore it, you will need to re-enter your API keys in Project Settings.",
+    "msg_delete_project_permanent_title": "Confirm Permanent Deletion",
+    "msg_delete_project_permanent_body": "Project '{name}' could not be moved to the Recycle Bin ({error}).\n\nDelete it permanently? This action cannot be undone.",
     "msg_delete_project_success_title": "Success",
     "msg_delete_project_success_body": "Project '{}' successfully deleted.",
     "msg_delete_project_error_title": "Delete Error",
@@ -230,6 +232,7 @@
   },
   "project_settings": {
     "window_title": "'{}' Settings",
+    "hint_missing_keyring": "If the key is empty or the project was moved from another computer, re-enter it.",
     "label_provider_select": "Translation Provider:",
     "label_source_lang": "Source Language:",
     "provider_llm": "Artificial Intelligence (LLM / MCP)",
@@ -248,6 +251,8 @@
     "checkbox_cache_tooltip": "When the same text is translated again, returns from cache without API call.",
     "checkbox_terminology": "Terminology Memory",
     "checkbox_terminology_tooltip": "Automatically appends the project terminology dictionary to the prompt.",
+    "checkbox_auto_terminology_extraction": "Automatic term extraction",
+    "checkbox_auto_terminology_extraction_tooltip": "Automatically extracts terms once with the LLM at translation start if the term list is empty.",
     "group_advanced": "Performance and Infrastructure",
     "checkbox_async": "Async Translation [RPM Value is Important]",
     "checkbox_async_tooltip": "Significantly increases performance by starting translations simultaneously.",
@@ -378,6 +383,9 @@
     "msg_no_original_body": "Original file not found:\n{}",
     "msg_no_api_key_title": "No API Key",
     "msg_no_api_key_body": "API key is not defined in project settings.",
+    "msg_no_api_or_mcp_body": "Neither an API key nor an MCP endpoint is configured in project settings.",
+    "msg_unsupported_provider_title": "Unsupported Provider",
+    "msg_unsupported_provider_body": "Retranslate currently supports only LLM/MCP providers. Selected provider: '{provider}'.",
     "translating": "⏳ Translating...",
     "msg_translate_error_title": "Translation Error",
     "msg_translate_start_fail": "Could not start retranslation:\n{}",
@@ -560,6 +568,9 @@
     "btn_import": "📥 Import",
     "btn_export": "📤 Export",
     "btn_clear_all": "🧹 Clear All",
+    "btn_retry_auto_extract": "🔁 Retry auto extraction",
+    "msg_retry_auto_extract_title": "Auto Extraction Reset",
+    "msg_retry_auto_extract_body": "The auto term extraction flag has been reset. If the term list is empty, extraction will be retried on the next translation start.",
     "btn_generate": "⚡ Generate from Scratch",
     "last_op_none": "Last Operation: —",
     "msg_missing_source_target": "Source and target terms are required.",
@@ -976,6 +987,15 @@
   "translation_ctrl": {
     "status_stopping": "Status: Stopping previous translation...",
     "stop_timeout_title": "Stop Timeout",
+    "missing_keyring_title": "API Key Not Found",
+    "missing_keyring_body": "This project's API key was not found in this computer's credential store. The project may have been moved from another computer. Please re-enter the key in Project Settings.",
     "stop_timeout_body": "The previous translation could not be stopped in time. Please wait a few seconds and try again."
+  },
+  "translation_worker": {
+    "errors_persist_failed": "Warning: Failed to write error list (translation_errors.json) to disk. Check disk space and file permissions."
+  },
+  "merge": {
+    "errors_json_unreadable_title": "Error File Unreadable",
+    "errors_json_unreadable_body": "translation_errors.json could not be read; failed translations may not be skipped. Continue anyway?"
   }
 }

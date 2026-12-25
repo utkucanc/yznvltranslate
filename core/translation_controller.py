@@ -66,12 +66,23 @@ class TranslationController:
         try:
             with open(config_path, 'r', encoding='utf-8') as f:
                 self.win.config.read_file(f)
-            from core.secret_store import resolve_project_api_key
+            from core.secret_store import missing_secret_reason, resolve_project_api_key
             translation_provider = self.win.config.get('API', 'translation_provider', fallback='llm')
             api_key = resolve_project_api_key(self.win.config, project_name, provider=translation_provider) or None
             api_key_name = self.win.config.get('API', 'api_key_name', fallback='Varsayılan')
             startpromt = self.win.config.get('Startpromt', 'startpromt', fallback=None)
             mcp_endpoint_id = self.win.config.get('MCP', 'endpoint_id', fallback=None)
+            secret_reason = missing_secret_reason(self.win.config, project_name, provider=translation_provider)
+            if secret_reason == 'placeholder_without_secret':
+                QMessageBox.warning(
+                    self.win,
+                    tr('translation_ctrl.missing_keyring_title', 'API Anahtarı Bulunamadı'),
+                    tr(
+                        'translation_ctrl.missing_keyring_body',
+                        "Bu projenin API anahtarı bu bilgisayarın kimlik bilgisi deposunda bulunamadı. Proje başka bir bilgisayardan taşınmış olabilir. Proje Ayarları'ndan anahtarı yeniden girin.",
+                    ),
+                )
+                return
             if translation_provider == 'llm' and (not api_key) and (not mcp_endpoint_id):
                 QMessageBox.critical(self.win, 'Yapılandırma Eksik', 'Seçili proje için API anahtarı veya MCP bağlantısı bulunamadı. Lütfen proje ayarlarından yapılandırın.')
                 return
@@ -98,6 +109,7 @@ class TranslationController:
         cache_enabled = self.win.config.getboolean('Features', 'cache_enabled', fallback=True)
         terminology_enabled = self.win.config.getboolean('Features', 'terminology_enabled', fallback=True)
         terminology_mode = self.win.config.get('Features', 'terminology_mode', fallback=None)
+        auto_terminology_extraction = self.win.config.getboolean('Features', 'auto_terminology_extraction', fallback=True)
         async_enabled = self.win.config.getboolean('Features', 'async_enabled', fallback=False)
         async_threads = self.win.config.getint('Features', 'async_threads', fallback=3)
         batch_enabled = self.win.config.getboolean('Batch', 'batch_enabled', fallback=False)
@@ -112,7 +124,7 @@ class TranslationController:
                 source_lang = 'en'
         api_timeout_seconds = self.win.config.getint('API', 'api_timeout_seconds', fallback=120)
         self.thread = QThread()
-        self.worker = TranslationWorker(input_folder, output_folder, api_key, startpromt, model_version, file_limit=file_limit, max_retries=max_retries, project_path=project_path, cache_enabled=cache_enabled, terminology_enabled=terminology_enabled, endpoint_id=mcp_endpoint_id, async_enabled=async_enabled, async_threads=async_threads, batch_enabled=batch_enabled, max_batch_chars=max_batch_chars, max_chapters_per_batch=max_chapters_per_batch, source_lang=source_lang, translation_provider=translation_provider, api_timeout_seconds=api_timeout_seconds, terminology_mode=terminology_mode)
+        self.worker = TranslationWorker(input_folder, output_folder, api_key, startpromt, model_version, file_limit=file_limit, max_retries=max_retries, project_path=project_path, cache_enabled=cache_enabled, terminology_enabled=terminology_enabled, endpoint_id=mcp_endpoint_id, async_enabled=async_enabled, async_threads=async_threads, batch_enabled=batch_enabled, max_batch_chars=max_batch_chars, max_chapters_per_batch=max_chapters_per_batch, source_lang=source_lang, translation_provider=translation_provider, api_timeout_seconds=api_timeout_seconds, terminology_mode=terminology_mode, auto_terminology_extraction=auto_terminology_extraction)
         self.worker.shutdown_on_finish = self.win.shutdown_checkbox.isChecked()
         self._has_error = False
         self.worker.moveToThread(self.thread)

@@ -55,7 +55,8 @@ class MergingWorker(QObject):
         output_filepath = os.path.join(self.output_folder, output_filename)
 
         try:
-            with open(output_filepath, 'w', encoding='utf-8') as outfile:
+            from core.utils import atomic_open
+            with atomic_open(output_filepath, 'w', encoding='utf-8') as outfile:
                 for i, file_path in enumerate(valid_files):
                     if not self.is_running:
                         self.error.emit("Birleştirme işlemi kullanıcı tarafından durduruldu.")
