@@ -1,14 +1,14 @@
 import sys
 import os
 import configparser
-from PyQt6.QtWidgets import (
+from PySide6.QtWidgets import (
     QDialog, QLineEdit, QFormLayout, QDialogButtonBox, 
     QMessageBox, QLabel, QApplication, QTextEdit, QListWidget, 
     QVBoxLayout, QHBoxLayout, QPushButton, QComboBox, QInputDialog,
     QSpinBox, QCheckBox, QGroupBox, QSplitter, QWidget, QProgressBar
 )
-from PyQt6.QtGui import QIntValidator, QFont, QIcon, QAction
-from PyQt6.QtCore import Qt, QThread, pyqtSignal, QObject, QSize
+from PySide6.QtGui import QIntValidator, QFont, QIcon, QAction
+from PySide6.QtCore import Qt, QThread, Signal, QObject, QSize
 from logger import app_logger
 from core.localization import tr
 
@@ -65,7 +65,7 @@ class TerminologyDialog(QDialog):
         layout = QVBoxLayout(self)
 
         # Tablo
-        from PyQt6.QtWidgets import QTableWidget, QTableWidgetItem, QHeaderView
+        from PySide6.QtWidgets import QTableWidget, QTableWidgetItem, QHeaderView
         self.table = QTableWidget()
         self.table.setColumnCount(3)
         self.table.setHorizontalHeaderLabels([tr("terminology.header_source", "Kaynak Terim"), tr("terminology.header_target", "Hedef Terim"), tr("terminology.header_note", "Not")])
@@ -164,7 +164,7 @@ class TerminologyDialog(QDialog):
         self.last_op_label.setText(tr("terminology.last_op_none", "Son İşlem: —"))
 
     def _refresh_table(self):
-        from PyQt6.QtWidgets import QTableWidgetItem
+        from PySide6.QtWidgets import QTableWidgetItem
         self.table.blockSignals(True)
         terms = self.manager.get_all_terms()
         self.table.setRowCount(len(terms))
@@ -263,7 +263,7 @@ class TerminologyDialog(QDialog):
             QMessageBox.information(self, tr("terminology.msg_empty_title", "Boş"), tr("terminology.msg_no_terms_to_export", "Dışa aktarılacak terim yok."))
             return
 
-        from PyQt6.QtWidgets import QFileDialog
+        from PySide6.QtWidgets import QFileDialog
         path, _ = QFileDialog.getSaveFileName(self, tr("terminology.export_dialog_title", "Terimleri Kaydet"), "terminology.txt", "Text Files (*.txt)")
         if path:
             with open(path, 'w', encoding='utf-8') as f:

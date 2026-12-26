@@ -7,8 +7,8 @@ Sorumluluklar:
 """
 
 import os
-from PyQt6.QtCore import Qt, QThread
-from PyQt6.QtWidgets import QMessageBox
+from PySide6.QtCore import Qt, QThread
+from PySide6.QtWidgets import QMessageBox
 
 from core.workers.merging_worker import MergingWorker
 from core.utils import natural_sort_key

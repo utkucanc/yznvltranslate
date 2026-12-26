@@ -1,7 +1,7 @@
 import os
 import re
 import json
-from PyQt6.QtCore import QObject, pyqtSignal
+from PySide6.QtCore import QObject, Signal
 
 
 def _get_split_separator() -> str:
@@ -35,10 +35,10 @@ class SplitWorker(QObject):
     {num} içeren ayraçlarda bölüm numarası ayraçtan okunur;
     içermeyenlerde sıra numarası otomatik atanır.
     """
-    finished = pyqtSignal()
-    progress = pyqtSignal(int, int)  # (current, total)
-    error = pyqtSignal(str)
-    file_created = pyqtSignal(str)   # To optionally pass the created file
+    finished = Signal()
+    progress = Signal(int, int)  # (current, total)
+    error = Signal(str)
+    file_created = Signal(str)   # To optionally pass the created file
 
     def __init__(self, input_file_path, output_folder):
         super().__init__()

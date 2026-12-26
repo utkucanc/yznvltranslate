@@ -6,9 +6,9 @@ Sorumluluklar:
   - Butonların sinyal bağlantılarını yapma
 """
 
-from PyQt6.QtGui import QFont, QColor
-from PyQt6.QtCore import Qt
-from PyQt6.QtWidgets import (
+from PySide6.QtGui import QFont, QColor
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import (
     QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QComboBox,
     QCheckBox, QSpinBox, QProgressBar, QMessageBox,
     QGraphicsDropShadowEffect

@@ -5,15 +5,15 @@ GPT-2 tokenizer (transformers) veya karakter tabanlı yaklaşık hesap kullanır
 """
 from core.localization import tr_log
 import os
-from PyQt6.QtCore import QThread, pyqtSignal
+from PySide6.QtCore import QThread, Signal
 from core.workers.token_counter import get_local_token_count_approx
 from logger import app_logger
 
 class LocalTokenCountWorker(QThread):
     """Seçili dosyaları yerel olarak (API'sız) sayar."""
-    progress = pyqtSignal(int, int)
-    finished = pyqtSignal(dict)
-    error = pyqtSignal(str)
+    progress = Signal(int, int)
+    finished = Signal(dict)
+    error = Signal(str)
 
     def __init__(self, project_path: str, selected_files: list[str], download_folder: str, translated_folder: str):
         """

@@ -8,13 +8,13 @@ Sağ: Project Details paneli (seçili projenin config.ini'si)
 import os
 import configparser
 
-from PyQt6.QtWidgets import (
+from PySide6.QtWidgets import (
     QWidget, QScrollArea, QVBoxLayout, QHBoxLayout,
     QLabel, QPushButton, QLineEdit, QFrame, QProgressBar,
     QSizePolicy
 )
-from PyQt6.QtCore import Qt
-from PyQt6.QtGui import QFont
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QFont
 
 from ui.dark_theme import (
     BG_PANEL, BG_PANEL2, BORDER, TEXT_MAIN, TEXT_DIM, TEXT_FAINT,
@@ -277,7 +277,7 @@ def _populate_project_details(win, frame: QFrame, project_name: str = None):
             f"border-radius:6px; padding:6px 12px; font-weight:bold;"
         )
 
-        from PyQt6.QtWidgets import QMessageBox
+        from PySide6.QtWidgets import QMessageBox
 
         def _on_migrate(p_name=project_name):
             ok, msg = migrate_project_structure(os.getcwd(), p_name)
@@ -688,8 +688,8 @@ def _show_project_context_menu(win, pos):
     base = os.getcwd()
     project_path = get_project_dir(base,project_name)
 
-    from PyQt6.QtWidgets import QMenu
-    from PyQt6.QtGui import QAction
+    from PySide6.QtWidgets import QMenu
+    from PySide6.QtGui import QAction
 
     menu = QMenu(win)
     menu.setStyleSheet(f"""
@@ -733,7 +733,7 @@ def _open_project_folder(win, path: str):
     import sys, subprocess
     try:
         if not os.path.exists(path):
-            from PyQt6.QtWidgets import QMessageBox
+            from PySide6.QtWidgets import QMessageBox
             QMessageBox.warning(win, "Hata", f"Dizin bulunamadı:\n{path}")
             return
         if sys.platform == "win32":
@@ -743,13 +743,13 @@ def _open_project_folder(win, path: str):
         else:
             subprocess.run(["xdg-open", path])
     except Exception as e:
-        from PyQt6.QtWidgets import QMessageBox
+        from PySide6.QtWidgets import QMessageBox
         QMessageBox.critical(win, "Hata", f"Klasör açılamadı:\n{e}")
 
 
 def _export_project_zip(win, project_name: str, project_path: str):
     import zipfile
-    from PyQt6.QtWidgets import QFileDialog, QMessageBox
+    from PySide6.QtWidgets import QFileDialog, QMessageBox
 
     if not os.path.exists(project_path):
         QMessageBox.warning(win, "Hata", "Proje dizini bulunamadı.")

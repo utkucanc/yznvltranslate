@@ -2,16 +2,16 @@ import sys
 import os
 import configparser
 import time
-from PyQt6.QtWidgets import (
+from PySide6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QListWidget,
     QTableWidget, QTableWidgetItem, QHBoxLayout,
     QVBoxLayout, QHeaderView, QSizePolicy, QLineEdit,
     QMessageBox, QPushButton, QLabel, QFrame, QStackedWidget,
     QCheckBox, QSpinBox, QComboBox, QProgressBar
 )
-from PyQt6.QtGui import QFont, QIcon, QDesktopServices
-from PyQt6.QtCore import Qt, QUrl, QTimer, QPropertyAnimation, QEasingCurve
-from PyQt6.QtWidgets import QGraphicsOpacityEffect
+from PySide6.QtGui import QFont, QIcon, QDesktopServices
+from PySide6.QtCore import Qt, QUrl, QTimer, QPropertyAnimation, QEasingCurve
+from PySide6.QtWidgets import QGraphicsOpacityEffect
 from core.localization import tr, tr_log
 
 # Kendi oluşturduğumuz modülleri içe aktarıyoruz
@@ -232,14 +232,14 @@ class MainWindow(QMainWindow):
 
 
         # -- Butonlar --
-        from PyQt6.QtGui import QFont as _QFont, QColor as _QColor
-        from PyQt6.QtWidgets import QGraphicsDropShadowEffect
+        from PySide6.QtGui import QFont as _QFont, QColor as _QColor
+        from PySide6.QtWidgets import QGraphicsDropShadowEffect
 
         def _glow(color, blur=18, oy=3):
             s = QGraphicsDropShadowEffect()
             s.setBlurRadius(blur)
             s.setOffset(0, oy)
-            from PyQt6.QtGui import QColor
+            from PySide6.QtGui import QColor
             s.setColor(QColor(color))
             return s
 
@@ -1059,7 +1059,7 @@ class MainWindow(QMainWindow):
 
     def _setup_tray_icon(self):
         try:
-            from PyQt6.QtWidgets import QSystemTrayIcon
+            from PySide6.QtWidgets import QSystemTrayIcon
             if QSystemTrayIcon.isSystemTrayAvailable():
                 self._tray_icon = QSystemTrayIcon(self)
                 icon = QIcon("logo256.ico") if os.path.exists("logo256.ico") else QIcon()
@@ -1070,7 +1070,7 @@ class MainWindow(QMainWindow):
             app_logger.warning(tr_log('main_window', 956, f"Tray ikon kurulamadı: {e}"))
 
     def _on_tray_activated(self, reason):
-        from PyQt6.QtWidgets import QSystemTrayIcon
+        from PySide6.QtWidgets import QSystemTrayIcon
         if reason == QSystemTrayIcon.ActivationReason.DoubleClick:
             self.showNormal()
             self.activateWindow()

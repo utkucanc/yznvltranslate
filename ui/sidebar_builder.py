@@ -9,9 +9,9 @@ Alt kısım:
   Aktif proje adı, + New Project butonu, GitHub/Help/Settings ikon butonları
 """
 from core.localization import tr_log
-from PyQt6.QtWidgets import QFrame, QVBoxLayout, QHBoxLayout, QPushButton, QLabel, QWidget
-from PyQt6.QtCore import Qt
-from PyQt6.QtGui import QFont
+from PySide6.QtWidgets import QFrame, QVBoxLayout, QHBoxLayout, QPushButton, QLabel, QWidget
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QFont
 import os
 from ui.dark_theme import BG_APP, BG_PANEL, BG_PANEL2, BORDER, TEXT_MAIN, TEXT_DIM, TEXT_FAINT, ACCENT_BLUE, ACCENT_GREEN
 from core.localization import tr
@@ -142,7 +142,7 @@ def _open_terminology(win):
             if p_name:
                 project_path = os.path.join(os.getcwd(), p_name)
         if not project_path or not os.path.exists(project_path):
-            from PyQt6.QtWidgets import QMessageBox
+            from PySide6.QtWidgets import QMessageBox
             from core.localization import tr
             QMessageBox.warning(win, tr('sidebar.no_project_title', 'Proje Seçilmedi'), tr('sidebar.no_project_body', 'Lütfen önce bir proje seçin.'))
             return

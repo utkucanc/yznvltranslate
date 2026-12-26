@@ -1,4 +1,5 @@
 # -*- mode: python ; coding: utf-8 -*-
+# UYARI: Eski PyInstaller dosyası — PySide6'ya güncellenmedi.
 
 
 a = Analysis(

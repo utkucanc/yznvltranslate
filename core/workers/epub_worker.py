@@ -1,7 +1,7 @@
 from core.localization import tr_log
 import os
 import datetime
-from PyQt6.QtCore import QObject, pyqtSignal
+from PySide6.QtCore import QObject, Signal
 from core.epub_builder import EpubBuilder
 from logger import app_logger
 
@@ -9,9 +9,9 @@ class EpubWorker(QObject):
     """
     Seçili metin dosyalarını EPUB formatına dönüştüren işçi sınıfı.
     """
-    finished = pyqtSignal(str)
-    error = pyqtSignal(str)
-    progress = pyqtSignal(int, int)
+    finished = Signal(str)
+    error = Signal(str)
+    progress = Signal(int, int)
 
     def __init__(self, file_paths, output_folder, project_name='Kitap', first_chapter=None, last_chapter=None):
         super().__init__()

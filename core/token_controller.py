@@ -10,9 +10,9 @@ v2.4.0: API gerektirmeyen yerel sayıma (LocalTokenCountWorker) geçildi.
 """
 from core.localization import tr_log
 import os
-from PyQt6.QtCore import Qt
-from PyQt6.QtGui import QColor
-from PyQt6.QtWidgets import QMessageBox, QTableWidgetItem
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QColor
+from PySide6.QtWidgets import QMessageBox, QTableWidgetItem
 from core.workers.token_counter import save_token_data
 from logger import app_logger
 from core.path_resolver import get_subfolder_path

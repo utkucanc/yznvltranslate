@@ -12,9 +12,9 @@ ThemeManagerDialog — Kapsamlı tema yöneticisi diyalog penceresi.
 from core.localization import tr_log
 import os
 import copy
-from PyQt6.QtWidgets import QDialog, QVBoxLayout, QHBoxLayout, QSplitter, QWidget, QLabel, QPushButton, QListWidget, QListWidgetItem, QTreeWidget, QTreeWidgetItem, QLineEdit, QColorDialog, QFileDialog, QMessageBox, QFrame, QScrollArea, QGroupBox, QFormLayout, QDialogButtonBox, QInputDialog, QSizePolicy, QApplication
-from PyQt6.QtGui import QFont, QColor, QIcon, QPainter, QPixmap
-from PyQt6.QtCore import Qt, pyqtSignal, QSize
+from PySide6.QtWidgets import QDialog, QVBoxLayout, QHBoxLayout, QSplitter, QWidget, QLabel, QPushButton, QListWidget, QListWidgetItem, QTreeWidget, QTreeWidgetItem, QLineEdit, QColorDialog, QFileDialog, QMessageBox, QFrame, QScrollArea, QGroupBox, QFormLayout, QDialogButtonBox, QInputDialog, QSizePolicy, QApplication
+from PySide6.QtGui import QFont, QColor, QIcon, QPainter, QPixmap
+from PySide6.QtCore import Qt, Signal, QSize
 from logger import app_logger
 from core.theme_engine import list_themes, load_theme_tokens, save_custom_theme, delete_theme, export_theme, import_theme, tokens_to_qss, BUILTIN_THEMES, DEFAULT_DARK_TOKENS
 from core.localization import tr
@@ -38,7 +38,7 @@ def _color_pixmap(hex_color: str, size: int=16) -> QPixmap:
 
 class ColorSwatch(QLabel):
     """Tıklanabilir renk örneği kutusu."""
-    clicked = pyqtSignal(str)
+    clicked = Signal(str)
 
     def __init__(self, hex_color: str='#000000', parent=None):
         super().__init__(parent)
@@ -138,7 +138,7 @@ class PreviewCard(QFrame):
 
 class ThemeManagerDialog(QDialog):
     """Ana Tema Yöneticisi Diyalogu."""
-    theme_applied = pyqtSignal(str)
+    theme_applied = Signal(str)
 
     def __init__(self, current_theme: str='dark', parent=None):
         super().__init__(parent)
@@ -397,7 +397,7 @@ class ThemeManagerDialog(QDialog):
         if self._selected_theme == self._current_theme:
             try:
                 from core.theme_engine import tokens_to_qss
-                from PyQt6.QtWidgets import QApplication
+                from PySide6.QtWidgets import QApplication
                 app = QApplication.instance()
                 if app:
                     app.setStyleSheet(tokens_to_qss(self._tokens))

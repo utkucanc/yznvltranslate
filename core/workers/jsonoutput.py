@@ -3,14 +3,14 @@ import os
 import json
 import re
 import datetime
-from PyQt6.QtCore import QThread, pyqtSignal
+from PySide6.QtCore import QThread, Signal
 from logger import app_logger
 
 class JsonOutputWorker(QThread):
-    finished = pyqtSignal()
-    error = pyqtSignal(str)
-    progress = pyqtSignal(int, int)
-    success = pyqtSignal(str)
+    finished = Signal()
+    error = Signal(str)
+    progress = Signal(int, int)
+    success = Signal(str)
 
     def __init__(self, selected_files, project_path, project_name):
         super().__init__()

@@ -2,9 +2,9 @@ from core.localization import tr_log
 import sys
 import os
 import configparser
-from PyQt6.QtWidgets import QDialog, QLineEdit, QFormLayout, QDialogButtonBox, QMessageBox, QLabel, QApplication, QTextEdit, QListWidget, QVBoxLayout, QHBoxLayout, QPushButton, QComboBox, QInputDialog, QSpinBox, QCheckBox, QGroupBox, QSplitter, QWidget, QProgressBar
-from PyQt6.QtGui import QIntValidator, QFont, QIcon, QAction
-from PyQt6.QtCore import Qt, QThread, pyqtSignal, QObject, QSize
+from PySide6.QtWidgets import QDialog, QLineEdit, QFormLayout, QDialogButtonBox, QMessageBox, QLabel, QApplication, QTextEdit, QListWidget, QVBoxLayout, QHBoxLayout, QPushButton, QComboBox, QInputDialog, QSpinBox, QCheckBox, QGroupBox, QSplitter, QWidget, QProgressBar
+from PySide6.QtGui import QIntValidator, QFont, QIcon, QAction
+from PySide6.QtCore import Qt, QThread, Signal, QObject, QSize
 from logger import app_logger
 from core.localization import tr
 try:
@@ -168,7 +168,7 @@ class MCPServerDialog(QDialog):
             QMessageBox.warning(self, tr('new_project.msg_warning_title', 'Uyarı'), tr('mcp_server.msg_no_keys_found', 'API Editöründe kayıtlı anahtar bulunamadı.'))
             return
         key_names = [f.replace('.txt', '') for f in key_files]
-        from PyQt6.QtWidgets import QListWidget, QListWidgetItem, QDialogButtonBox
+        from PySide6.QtWidgets import QListWidget, QListWidgetItem, QDialogButtonBox
         dlg = QDialog(self)
         dlg.setWindowTitle(tr('mcp_server.dlg_select_api_title', 'API Anahtarı Seç'))
         dlg.resize(350, 300)

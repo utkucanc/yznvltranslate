@@ -10,8 +10,8 @@ from core.localization import tr, tr_log
 import os
 import sys
 import configparser
-from PyQt6.QtCore import QThread, QTimer
-from PyQt6.QtWidgets import QMessageBox
+from PySide6.QtCore import QThread, QTimer
+from PySide6.QtWidgets import QMessageBox
 from core.workers.translation_worker import TranslationWorker
 from logger import app_logger
 from core.path_resolver import get_project_dir, get_subfolder_path

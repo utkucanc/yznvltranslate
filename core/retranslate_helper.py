@@ -1,6 +1,6 @@
 """
 core/retranslate_helper.py — Tekrar çeviri hazırlığı ve sağlayıcı doğrulama yardımcıları.
-PyQt6'dan bağımsızdır.
+PySide6'dan bağımsızdır.
 """
 
 from __future__ import annotations

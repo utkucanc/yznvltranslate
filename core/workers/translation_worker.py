@@ -3,7 +3,7 @@ from core.utils import atomic_write_json, atomic_write_text, cleanup_stale_atomi
 from core.workers.text_utils import TextUtils
 import os
 import re
-from PyQt6.QtCore import QObject, pyqtSignal
+from PySide6.QtCore import QObject, Signal
 import json
 import time
 from logger import app_logger
@@ -19,11 +19,11 @@ class TranslationWorker(QObject):
     Translation Cache: Paragraf bazlı cache + fuzzy matching
     Terminology Memory: Otomatik terim çıkarma + prompt entegrasyonu
     """
-    finished = pyqtSignal(bool)
-    error = pyqtSignal(str)
-    quota_paused = pyqtSignal(str)
-    progress = pyqtSignal(int, int)
-    request_made = pyqtSignal()
+    finished = Signal(bool)
+    error = Signal(str)
+    quota_paused = Signal(str)
+    progress = Signal(int, int)
+    request_made = Signal()
 
     def __init__(self, input_folder, output_folder, api_key, startpromt, model_version='gemini-2.5-flash', file_limit=None, max_retries=3, endpoint_id=None, endpoint_config=None, terminology_section='', project_path=None, cache_enabled=True, terminology_enabled=True, async_enabled=False, async_threads=3, batch_enabled=False, max_batch_chars=33000, max_chapters_per_batch=5, source_lang='en', translation_provider='llm', api_timeout_seconds=120, terminology_mode=None, auto_terminology_extraction=True):
         super().__init__()

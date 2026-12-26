@@ -1,7 +1,7 @@
 from core.localization import tr_log
 import os
 import json
-from PyQt6.QtCore import pyqtSignal, QObject
+from PySide6.QtCore import Signal, QObject
 from logger import app_logger
 from core.temizlik import temizle_ve_kaydet
 
@@ -9,9 +9,9 @@ class CleaningWorker(QObject):
     """
     Dosya temizleme işlemini arayüzü dondurmadan arka planda yürüten işçi sınıfı.
     """
-    finished = pyqtSignal()
-    error = pyqtSignal(str)
-    progress = pyqtSignal(int, int)
+    finished = Signal()
+    error = Signal(str)
+    progress = Signal(int, int)
 
     def __init__(self, file_paths: list[str], cleaning_folder: str):
         super().__init__()

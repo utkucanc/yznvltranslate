@@ -2,7 +2,7 @@ from core.localization import tr_log
 import os
 import threading
 import configparser
-from PyQt6.QtCore import QThread, pyqtSignal
+from PySide6.QtCore import QThread, Signal
 _config_save_lock = threading.Lock()
 
 class MLTerminologyWorker(QThread):
@@ -14,9 +14,9 @@ class MLTerminologyWorker(QThread):
             Token limiti nedeniyle erken durulduğunda doğru bölüm kaydedilir.
     v2.4.2: extract_all (Tamamının terminolojisi) ve async_enabled (Paralel çıkarma) desteği eklendi.
     """
-    progress_update = pyqtSignal(str)
-    finished_signal = pyqtSignal(int)
-    error_signal = pyqtSignal(str)
+    progress_update = Signal(str)
+    finished_signal = Signal(int)
+    error_signal = Signal(str)
 
     def __init__(self, project_path: str, start_chapter: int | None=None, end_chapter: int | None=None, max_tokens: int | None=None, extract_all: bool=False, async_enabled: bool=False, async_threads: int=3):
         """

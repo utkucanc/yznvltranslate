@@ -14,9 +14,9 @@ from core.localization import tr_log
 from logger import app_logger
 import os
 import configparser
-from PyQt6.QtWidgets import QWidget, QScrollArea, QVBoxLayout, QHBoxLayout, QGridLayout, QLabel, QPushButton, QLineEdit, QFrame, QComboBox, QPlainTextEdit, QListWidget, QListWidgetItem, QProgressBar, QSizePolicy, QTabWidget, QMessageBox
-from PyQt6.QtCore import Qt, QThread, pyqtSignal, QObject, QTimer, QSize
-from PyQt6.QtGui import QFont, QShortcut, QKeySequence
+from PySide6.QtWidgets import QWidget, QScrollArea, QVBoxLayout, QHBoxLayout, QGridLayout, QLabel, QPushButton, QLineEdit, QFrame, QComboBox, QPlainTextEdit, QListWidget, QListWidgetItem, QProgressBar, QSizePolicy, QTabWidget, QMessageBox
+from PySide6.QtCore import Qt, QThread, Signal, QObject, QTimer, QSize
+from PySide6.QtGui import QFont, QShortcut, QKeySequence
 from ui.dark_theme import BG_PANEL, BG_PANEL2, BORDER, TEXT_MAIN, TEXT_DIM, TEXT_FAINT, ACCENT_BLUE, ACCENT_GREEN, ACCENT_ORANGE, ACCENT_PURPLE, ACCENT_RED, ACCENT_CYAN
 from core.localization import tr
 from terminology.terminology_manager import TerminologyManager

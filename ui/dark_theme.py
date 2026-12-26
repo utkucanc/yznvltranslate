@@ -2,10 +2,10 @@
 dark_theme.py — Novel Translator Pro koyu tema stylesheet sistemi.
 
 Referans: novel_translator_pro2.py / build_stylesheet()
-Renk paleti birebir korunuyor; PyQt6 enum'ları kullanılıyor.
+Renk paleti birebir korunuyor; PySide6 enum'ları kullanılıyor.
 """
 
-from PyQt6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication
 
 # ------------------------------------------------------------------
 # Renk paleti

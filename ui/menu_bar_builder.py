@@ -9,7 +9,7 @@ Sorumluluklar:
 
 import os
 import shutil
-from PyQt6.QtWidgets import QMessageBox, QFileDialog
+from PySide6.QtWidgets import QMessageBox, QFileDialog
 from core.localization import tr
 
 
@@ -86,7 +86,7 @@ def _run_json_output(win):
     """Seçili çeviri dosyalarını okuyarak bir JSON dosyasına aktarır."""
     from core.workers.jsonoutput import JsonOutputWorker
     from core.utils import natural_sort_key
-    from PyQt6.QtCore import Qt
+    from PySide6.QtCore import Qt
     
     current_item = win.project_list.currentItem()
     if not current_item:

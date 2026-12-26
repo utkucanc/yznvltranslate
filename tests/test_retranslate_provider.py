@@ -1,7 +1,7 @@
 """
 tests/test_retranslate_provider.py — Tekrar Çevir sağlayıcı seçimi,
 create_provider_from_config(strict=...) ve prepare_retranslation testleri.
-PyQt6 gerektirmez; geçici dizinler kullanır.
+PySide6 gerektirmez; geçici dizinler kullanır.
 """
 
 import configparser

@@ -1,14 +1,14 @@
 import sys
 import os
 import configparser
-from PyQt6.QtWidgets import (
+from PySide6.QtWidgets import (
     QDialog, QLineEdit, QFormLayout, QDialogButtonBox, 
     QMessageBox, QLabel, QApplication, QTextEdit, QListWidget, 
     QVBoxLayout, QHBoxLayout, QPushButton, QComboBox, QInputDialog,
     QSpinBox, QCheckBox, QGroupBox, QSplitter, QWidget, QProgressBar
 )
-from PyQt6.QtGui import QIntValidator, QFont, QIcon, QAction
-from PyQt6.QtCore import Qt, QThread, pyqtSignal, QObject, QSize
+from PySide6.QtGui import QIntValidator, QFont, QIcon, QAction
+from PySide6.QtCore import Qt, QThread, Signal, QObject, QSize
 from logger import app_logger
 from core.localization import tr
 

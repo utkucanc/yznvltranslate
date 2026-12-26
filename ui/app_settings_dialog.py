@@ -12,9 +12,9 @@ AppSettingsDialog — Uygulama geneli ayarlar penceresi.
 from core.localization import tr_log
 import os
 import json
-from PyQt6.QtWidgets import QDialog, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QComboBox, QSpinBox, QGroupBox, QFormLayout, QLineEdit, QListWidget, QListWidgetItem, QFileDialog, QMessageBox, QTabWidget, QWidget, QFrame, QInputDialog, QTextEdit
-from PyQt6.QtGui import QFont, QIcon
-from PyQt6.QtCore import Qt, pyqtSignal
+from PySide6.QtWidgets import QDialog, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QComboBox, QSpinBox, QGroupBox, QFormLayout, QLineEdit, QListWidget, QListWidgetItem, QFileDialog, QMessageBox, QTabWidget, QWidget, QFrame, QInputDialog, QTextEdit
+from PySide6.QtGui import QFont, QIcon
+from PySide6.QtCore import Qt, Signal
 from logger import app_logger
 from core.localization import tr
 APP_SETTINGS_FILE = os.path.join(os.getcwd(), 'AppConfigs', 'app_settings.json')
@@ -109,7 +109,7 @@ def apply_theme(app, theme_name: str, force: bool=False):
 
 class AppSettingsDialog(QDialog):
     """Uygulama Ayarları Penceresi."""
-    settings_changed = pyqtSignal(dict)
+    settings_changed = Signal(dict)
 
     def __init__(self, parent=None):
         super().__init__(parent)

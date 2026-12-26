@@ -1,6 +1,6 @@
 from core.localization import tr_log
 import os
-from PyQt6.QtCore import QObject, pyqtSignal
+from PySide6.QtCore import QObject, Signal
 from logger import app_logger
 
 class ChapterCheckWorker(QObject):
@@ -9,9 +9,9 @@ class ChapterCheckWorker(QObject):
     ve sonuçları raporlayan işçi sınıfı.
     Eğer 'Bölüm' kelimesi bulunamazsa, dosyanın başına 'Başlıksız Bölüm' ekler.
     """
-    finished = pyqtSignal(str)
-    error = pyqtSignal(str)
-    progress = pyqtSignal(int, int)
+    finished = Signal(str)
+    error = Signal(str)
+    progress = Signal(int, int)
 
     def __init__(self, project_path, files_to_check):
         super().__init__()

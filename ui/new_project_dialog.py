@@ -9,13 +9,13 @@ new_project_dialog.py — Yeni Proje Oluştur diyaloğu (v2).
 
 """
 from core.localization import tr_log
-from PyQt6.QtWidgets import QFormLayout
+from PySide6.QtWidgets import QFormLayout
 import sys
 import os
 import configparser
-from PyQt6.QtWidgets import QDialog, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QLineEdit, QTextEdit, QComboBox, QSpinBox, QCheckBox, QFormLayout, QSlider, QFrame, QWidget, QGroupBox, QApplication, QInputDialog
-from PyQt6.QtGui import QIntValidator, QFont, QIcon
-from PyQt6.QtCore import Qt, pyqtSignal, QObject
+from PySide6.QtWidgets import QDialog, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QLineEdit, QTextEdit, QComboBox, QSpinBox, QCheckBox, QFormLayout, QSlider, QFrame, QWidget, QGroupBox, QApplication, QInputDialog
+from PySide6.QtGui import QIntValidator, QFont, QIcon
+from PySide6.QtCore import Qt, Signal, QObject
 from logger import app_logger
 from core.localization import tr
 try:
@@ -478,7 +478,7 @@ class NewProjectDialog(QDialog):
         self.model_combo.addItems(models)
 
     def accept(self):
-        from PyQt6.QtWidgets import QMessageBox
+        from PySide6.QtWidgets import QMessageBox
         from core.validators import validate_project_name
 
         ok, reason = validate_project_name(self.projectNameInput.text())

@@ -11,8 +11,8 @@ ProcessController — Küçük ölçekli işlem kontrolcüleri.
 """
 from core.localization import tr_log
 import os
-from PyQt6.QtCore import Qt, QThread
-from PyQt6.QtWidgets import QMessageBox, QFileDialog
+from PySide6.QtCore import Qt, QThread
+from PySide6.QtWidgets import QMessageBox, QFileDialog
 from core.workers.cleaning_worker import CleaningWorker
 from core.workers.split_worker import SplitWorker
 from core.workers.epub_worker import EpubWorker
@@ -502,7 +502,7 @@ class MLTerminologyController:
             QMessageBox.warning(self.win, 'Çalışıyor', 'Terminoloji işlemi zaten devam ediyor.')
             return
         from ui.ml_terminology_range_dialog import MLTerminologyRangeDialog
-        from PyQt6.QtWidgets import QDialog
+        from PySide6.QtWidgets import QDialog
         dlg = MLTerminologyRangeDialog(project_path, parent=self.win)
         if dlg.exec() != QDialog.DialogCode.Accepted:
             return

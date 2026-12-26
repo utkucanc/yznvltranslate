@@ -6,12 +6,12 @@ Tam editörde açma butonu sunar.
 """
 
 import os
-from PyQt6.QtWidgets import (
+from PySide6.QtWidgets import (
     QDialog, QVBoxLayout, QHBoxLayout, QTextEdit, QLabel,
     QPushButton, QFrame, QSizePolicy
 )
-from PyQt6.QtGui import QFont
-from PyQt6.QtCore import Qt
+from PySide6.QtGui import QFont
+from PySide6.QtCore import Qt
 from core.localization import tr
 
 
@@ -108,5 +108,5 @@ class FilePreviewDialog(QDialog):
             self.close()
             editor.exec()
         except Exception as e:
-            from PyQt6.QtWidgets import QMessageBox
+            from PySide6.QtWidgets import QMessageBox
             QMessageBox.critical(self, tr("main_window.msg_structure_error_title", "Hata"), tr("file_preview.msg_editor_open_fail", "Editör açılamadı: {}").format(e))

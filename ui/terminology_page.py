@@ -12,13 +12,13 @@ Görsel layout korunarak tam iş mantığı eklenmiştir:
 
 import os
 import configparser
-from PyQt6.QtWidgets import (
+from PySide6.QtWidgets import (
     QWidget, QScrollArea, QVBoxLayout, QHBoxLayout, QGridLayout,
     QLabel, QPushButton, QLineEdit, QFrame, QComboBox, QCheckBox,
     QTableWidget, QTableWidgetItem, QHeaderView, QAbstractItemView,
     QSizePolicy, QTextEdit, QMessageBox, QInputDialog, QFileDialog, QDialog
 )
-from PyQt6.QtCore import Qt, QTimer
+from PySide6.QtCore import Qt, QTimer
 
 from ui.dark_theme import (
     BG_PANEL, BG_PANEL2, BORDER, TEXT_MAIN, TEXT_DIM, TEXT_FAINT,

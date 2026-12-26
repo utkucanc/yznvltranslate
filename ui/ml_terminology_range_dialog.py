@@ -10,13 +10,13 @@ Kullanım:
 
 import os
 import configparser
-from PyQt6.QtWidgets import (
+from PySide6.QtWidgets import (
     QDialog, QVBoxLayout, QHBoxLayout, QFormLayout,
     QLabel, QPushButton, QSpinBox, QDialogButtonBox,
     QGroupBox, QCheckBox
 )
-from PyQt6.QtCore import Qt
-from PyQt6.QtGui import QFont
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QFont
 from core.localization import tr
 from core.path_resolver import get_subfolder_path
 
@@ -194,7 +194,7 @@ class MLTerminologyRangeDialog(QDialog):
         start = self.start_spin.value()
         end = self.end_spin.value()
         if start > end:
-            from PyQt6.QtWidgets import QMessageBox
+            from PySide6.QtWidgets import QMessageBox
             QMessageBox.warning(self, tr("main_window.msg_structure_error_title", "Hata"), tr("ml_range.msg_invalid_range", "Başlangıç bölümü bitiş bölümünden büyük olamaz."))
             return
         self.accept()

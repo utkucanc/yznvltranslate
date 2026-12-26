@@ -2,14 +2,14 @@ from core.localization import tr_log
 from core.path_resolver import get_subfolder_path
 import os
 import copy
-from PyQt6.QtCore import QObject, pyqtSignal
+from PySide6.QtCore import QObject, Signal
 from logger import app_logger
 from core.workers.token_counter import count_tokens_in_file
 
 class TokenCountWorker(QObject):
-    finished = pyqtSignal(dict)
-    progress = pyqtSignal(int, int)
-    error = pyqtSignal(str)
+    finished = Signal(dict)
+    progress = Signal(int, int)
+    error = Signal(str)
 
     def __init__(self, project_path, api_key, current_token_cache, model_version, selected_files=None, endpoint_id=None):
         super().__init__()

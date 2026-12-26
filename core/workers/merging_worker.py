@@ -1,6 +1,6 @@
 import os
 import json
-from PyQt6.QtCore import QObject, pyqtSignal
+from PySide6.QtCore import QObject, Signal
 import datetime
 from logger import app_logger
 
@@ -21,9 +21,9 @@ def _get_export_separator() -> str:
 
 
 class MergingWorker(QObject):
-    finished = pyqtSignal()
-    error = pyqtSignal(str)
-    progress = pyqtSignal(int, int)
+    finished = Signal()
+    error = Signal(str)
+    progress = Signal(int, int)
 
     def __init__(self, files_to_merge, output_folder):
         super().__init__()

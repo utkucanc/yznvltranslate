@@ -12,15 +12,15 @@ free_translators_dialog.py — Ücretsiz Çeviriciler (DeepL, Yandex) ve Proxy Y
 import os
 import json
 import uuid
-from PyQt6.QtWidgets import (
+from PySide6.QtWidgets import (
     QDialog, QVBoxLayout, QHBoxLayout, QLabel, QPushButton,
     QComboBox, QSpinBox, QGroupBox, QFormLayout, QLineEdit,
     QListWidget, QListWidgetItem, QTableWidget, QTableWidgetItem,
     QHeaderView, QMessageBox, QTabWidget, QWidget, QFrame,
     QCheckBox, QInputDialog, QApplication
 )
-from PyQt6.QtGui import QFont, QColor
-from PyQt6.QtCore import Qt, pyqtSignal
+from PySide6.QtGui import QFont, QColor
+from PySide6.QtCore import Qt, Signal
 
 from core.free_translators import (
     load_free_translators_config, save_free_translators_config,
@@ -312,7 +312,7 @@ class FreeTranslatorsDialog(QDialog):
         self.proxy_table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self.proxy_table.setStyleSheet(f"background: {BG_PANEL2}; border: 1px solid {BORDER};")
         self.proxy_table.setMinimumHeight(220)
-        from PyQt6.QtWidgets import QSizePolicy as _QSP
+        from PySide6.QtWidgets import QSizePolicy as _QSP
         self.proxy_table.setSizePolicy(_QSP.Policy.Expanding, _QSP.Policy.Expanding)
         lay.addWidget(self.proxy_table)
 

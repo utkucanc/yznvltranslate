@@ -14,10 +14,10 @@ OLUŞTURMAZ; mevcut main_window attribute'larını düzenler ve kartlara yerleş
 """
 from core.localization import tr_log
 import os
-from PyQt6.QtWidgets import QWidget, QScrollArea, QVBoxLayout, QHBoxLayout, QGridLayout, QLabel, QPushButton, QLineEdit, QFrame, QProgressBar, QTextEdit, QCheckBox, QSpinBox, QRadioButton, QButtonGroup, QSizePolicy, QMenu, QMessageBox
+from PySide6.QtWidgets import QWidget, QScrollArea, QVBoxLayout, QHBoxLayout, QGridLayout, QLabel, QPushButton, QLineEdit, QFrame, QProgressBar, QTextEdit, QCheckBox, QSpinBox, QRadioButton, QButtonGroup, QSizePolicy, QMenu, QMessageBox
 
-from PyQt6.QtCore import Qt
-from PyQt6.QtGui import QFont
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QFont
 from ui.dark_theme import BG_PANEL, BG_PANEL2, BORDER, TEXT_MAIN, TEXT_DIM, TEXT_FAINT, ACCENT_BLUE, ACCENT_GREEN, ACCENT_ORANGE, ACCENT_PURPLE, ACCENT_RED, ACCENT_CYAN
 from core.localization import tr
 from core.path_resolver import get_subfolder_path
@@ -442,7 +442,7 @@ def _open_terminology_dialog(win):
             if p_name:
                 project_path = os.path.join(os.getcwd(), p_name)
         if not project_path or not os.path.exists(project_path):
-            from PyQt6.QtWidgets import QMessageBox
+            from PySide6.QtWidgets import QMessageBox
             from core.localization import tr
             QMessageBox.warning(win, tr('sidebar.no_project_title', 'Proje Seçilmedi'), tr('sidebar.no_project_body', 'Lütfen önce bir proje seçin.'))
             return
@@ -461,7 +461,7 @@ def _open_prompt_generator(win):
         if hasattr(win, 'project_list') and win.project_list.currentItem():
             project_name = win.project_list.currentItem().text()
         if not project_name:
-            from PyQt6.QtWidgets import QMessageBox
+            from PySide6.QtWidgets import QMessageBox
             QMessageBox.warning(
                 win,
                 tr('sidebar.no_project_title', 'Proje Seçilmedi'),
@@ -474,7 +474,7 @@ def _open_prompt_generator(win):
         app_logger.info(tr_log('ui.dashboard_page',None,f"Proje Seçildi {project_name}"))
         dlg.exec()
     except ImportError:
-        from PyQt6.QtWidgets import QMessageBox
+        from PySide6.QtWidgets import QMessageBox
         QMessageBox.warning(
             win,
             tr('main_window.msg_structure_error_title', 'Hata'),
@@ -517,8 +517,8 @@ def _attach_log_handler(win):
                     import html
                     safe_msg = html.escape(msg)
                     html_line = f"""<span style="color:{TEXT_FAINT}; font-size:10px;">[{(record.asctime if hasattr(record, 'asctime') else '')}]</span> <span style="color:{lvl_color}; font-weight:600;">[{level}]</span> <span style="color:{color};">{safe_msg}</span>"""
-                    from PyQt6.QtCore import QMetaObject, Qt
-                    QMetaObject.invokeMethod(self._w, 'append', Qt.ConnectionType.QueuedConnection, __import__('PyQt6.QtCore', fromlist=['Q_ARG']).Q_ARG(str, html_line))
+                    from PySide6.QtCore import QMetaObject, Qt, Q_ARG
+                    QMetaObject.invokeMethod(self._w, 'append', Qt.ConnectionType.QueuedConnection, Q_ARG(str, html_line))
                 except Exception:
                     pass
         handler = _DashboardLogHandler(win.dashboard_log_box)

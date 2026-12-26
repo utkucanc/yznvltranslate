@@ -7,20 +7,20 @@ QThread tabanlı StartupWorker sınıfı:
   - finished(dict) sinyali ile toplanan açılış verilerini MainWindow'a aktarır.
 """
 from core.localization import tr_log
-from PyQt6 import QtWidgets
+from PySide6 import QtWidgets
 from core.path_resolver import get_project_dir
 from logger import app_logger
 from core.project_manager import ProjectManager
 import os
-from PyQt6.QtCore import QThread, pyqtSignal
+from PySide6.QtCore import QThread, Signal
 import time
 
 class StartupWorker(QThread):
     """
     Açılış işlemlerini arka planda yürüten Thread.
     """
-    progress = pyqtSignal(str)
-    finished = pyqtSignal(dict)
+    progress = Signal(str)
+    finished = Signal(dict)
 
     def __init__(self, base_dir: str=None, parent=None):
         super().__init__(parent)

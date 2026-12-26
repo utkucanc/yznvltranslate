@@ -6,12 +6,12 @@ Frameless, ekranda ortalanmış ve dark_theme renk paletiyle uyumlu özel açıl
 """
 
 import os
-from PyQt6.QtCore import Qt, QRectF
-from PyQt6.QtWidgets import (
+from PySide6.QtCore import Qt, QRectF
+from PySide6.QtWidgets import (
     QWidget, QLabel, QVBoxLayout, QHBoxLayout, QProgressBar,
     QFrame, QGraphicsDropShadowEffect
 )
-from PyQt6.QtGui import QPixmap, QPainter, QPainterPath, QColor
+from PySide6.QtGui import QPixmap, QPainter, QPainterPath, QColor
 
 from ui.dark_theme import (
     BG_PANEL, BG_PANEL2, BORDER, TEXT_MAIN, TEXT_DIM, TEXT_FAINT,
@@ -42,7 +42,7 @@ class CustomSplashScreen(QWidget):
 
     def _center_on_screen(self):
         """Açılış ekranını bilgisayar ekranının ortasına yerleştirir."""
-        from PyQt6.QtWidgets import QApplication
+        from PySide6.QtWidgets import QApplication
         screen = QApplication.primaryScreen()
         if screen:
             geo = screen.availableGeometry()
@@ -145,7 +145,7 @@ class CustomSplashScreen(QWidget):
     def set_status(self, message: str):
         """Durum mesajını günceller."""
         self.status_lbl.setText(message)
-        from PyQt6.QtWidgets import QApplication
+        from PySide6.QtWidgets import QApplication
         QApplication.processEvents()
 
     def finish(self, main_window):

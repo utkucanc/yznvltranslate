@@ -4,16 +4,16 @@ ve tekli bölüm çevirisi yapma imkanı sunar.
 """
 from core.localization import tr_log
 import os
-from PyQt6.QtWidgets import QDialog, QVBoxLayout, QHBoxLayout, QTextEdit, QLabel, QPushButton, QMessageBox, QGroupBox, QComboBox, QStatusBar, QWidget, QFrame, QSizePolicy
-from PyQt6.QtGui import QFont, QShortcut, QKeySequence
-from PyQt6.QtCore import Qt, QThread, pyqtSignal, QObject
+from PySide6.QtWidgets import QDialog, QVBoxLayout, QHBoxLayout, QTextEdit, QLabel, QPushButton, QMessageBox, QGroupBox, QComboBox, QStatusBar, QWidget, QFrame, QSizePolicy
+from PySide6.QtGui import QFont, QShortcut, QKeySequence
+from PySide6.QtCore import Qt, QThread, Signal, QObject
 from logger import app_logger
 from core.localization import tr
 
 class RetranslateWorker(QObject):
     """Tek bölüm tekrar çeviri işlemi için arka plan worker'."""
-    finished = pyqtSignal(str)
-    error = pyqtSignal(str)
+    finished = Signal(str)
+    error = Signal(str)
 
     def __init__(self, project_path: str, original_path: str, startpromt: str, api_key: str, endpoint_id: str=None):
         super().__init__()
@@ -159,7 +159,7 @@ class TextEditorDialog(QDialog):
             self.has_unsaved_changes = False
             self.change_indicator.setText(tr('text_editor.saved', '✓ Kaydedildi'))
             self.change_indicator.setStyleSheet('color: #4CAF50; font-weight: bold;')
-            from PyQt6.QtCore import QTimer
+            from PySide6.QtCore import QTimer
             QTimer.singleShot(2000, lambda : (self.change_indicator.setText(''), self.change_indicator.setStyleSheet('color: #F44336; font-weight: bold;')))
         except Exception as e:
             QMessageBox.critical(self, tr('menu_bar.msg_save_error_title', 'Kayıt Hatası'), tr('text_editor.msg_save_fail', 'Dosya kaydedilemedi: {}').format(e))

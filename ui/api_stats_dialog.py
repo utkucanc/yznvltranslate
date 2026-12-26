@@ -3,11 +3,11 @@ ApiStatsDialog — API kullanım istatistikleri diyaloğu.
 """
 
 from datetime import date, timedelta
-from PyQt6.QtWidgets import (
+from PySide6.QtWidgets import (
     QDialog, QHeaderView, QVBoxLayout, QHBoxLayout, QTabWidget, QWidget,
     QTableWidget, QTableWidgetItem, QPushButton, QLabel
 )
-from PyQt6.QtCore import Qt
+from PySide6.QtCore import Qt
 
 
 def show_api_stats_dialog(main_window):

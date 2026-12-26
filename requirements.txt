@@ -2,7 +2,7 @@
 # Kurulum: pip install -r requirements.txt
 
 # --- Kullanıcı Arayüzü ---
-PyQt6>=6.4.0
+PySide6>=6.8.0
 
 # --- UI Tema (Material Design) ---
 qt-material>=2.14

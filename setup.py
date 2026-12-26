@@ -38,7 +38,7 @@ PYTHON KURULU OLMAYAN SİSTEMLER İÇİN ÖNEMLİ PARAMETRELER:
     yüklü olmasa bile uygulama sorunsuz açılır.
 - zip_exclude_packages=["*"]:
     Tüm Python kütüphanelerini library.zip içine gömmek yerine açık lib/
-    klasörüne çıkarır. Bu sayede PyQt6, numpy, matplotlib, deep_translator
+    klasörüne çıkarır. Bu sayede PySide6, numpy, matplotlib, deep_translator
     gibi native DLL ve veri dosyaları içeren paketler çökme yaşamadan çalışır.
 - include_files:
     AppConfigs (temalar, dil dosyaları, promtlar, versiyon ayarı),
@@ -115,11 +115,11 @@ try:
     # 1. Dahil Edilecek Yerel Modüller (Includes)
     # --------------------------------------------------------------------------
     includes = [
-        # PyQt6 Temel
-        "PyQt6.QtCore",
-        "PyQt6.QtGui",
-        "PyQt6.QtWidgets",
-        "PyQt6.sip",
+        # PySide6 Temel
+        "PySide6.QtCore",
+        "PySide6.QtGui",
+        "PySide6.QtWidgets",
+        "shiboken6",
 
         # Kök Seviye Modüller
         "dialogs",
@@ -219,7 +219,8 @@ try:
     # 2. Harici Python Paketleri (Packages)
     # --------------------------------------------------------------------------
     packages = [
-        "PyQt6",
+        "PySide6",
+        "shiboken6",
         "sqlite3",
         "requests",
         "google.genai",
@@ -275,7 +276,7 @@ try:
 
     # qt_material tema kaynak dosyaları
     try:
-        import PyQt6  # qt_material'den önce import edilmeli
+        import PySide6  # qt_material'den önce import edilmeli
         import qt_material
         qt_material_dir = qt_material.__path__[0]
         add_file_if_exists(qt_material_dir, "qt_material")

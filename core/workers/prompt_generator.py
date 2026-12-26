@@ -7,15 +7,15 @@ en uygun çeviri promptunu otomatik olarak üreten yapay zeka asistanı.
   - Prompt B (Natural): Doğal ve akıcı çeviri odaklı
   - Prompt C (Balanced): Dengeli çeviri
 
-PromptGeneratorDialog:  PyQt6 diyalog penceresi
+PromptGeneratorDialog:  PySide6 diyalog penceresi
 """
 from core.localization import tr_log
 import os
 import random
 import configparser
-from PyQt6.QtWidgets import QDialog, QVBoxLayout, QHBoxLayout, QTextEdit, QLabel, QPushButton, QGroupBox, QRadioButton, QSpinBox, QMessageBox, QProgressBar, QTabWidget, QWidget, QFormLayout, QApplication, QSizePolicy
-from PyQt6.QtGui import QFont
-from PyQt6.QtCore import Qt, QThread, pyqtSignal, QObject
+from PySide6.QtWidgets import QDialog, QVBoxLayout, QHBoxLayout, QTextEdit, QLabel, QPushButton, QGroupBox, QRadioButton, QSpinBox, QMessageBox, QProgressBar, QTabWidget, QWidget, QFormLayout, QApplication, QSizePolicy
+from PySide6.QtGui import QFont
+from PySide6.QtCore import Qt, QThread, Signal, QObject
 from logger import app_logger
 from core.localization import tr
 
@@ -141,9 +141,9 @@ META_PROMPT_TEMPLATE = tr('promt_generator.promt', 'deneme')
 
 class PromptGenWorker(QObject):
     """Arka planda prompt üretim işlemi."""
-    finished = pyqtSignal(str)
-    error = pyqtSignal(str)
-    progress = pyqtSignal(str)
+    finished = Signal(str)
+    error = Signal(str)
+    progress = Signal(str)
 
     def __init__(self, context: str, model_version: str='gemini-2.5-flash', api_key: str=None, endpoint_id: str=None):
         super().__init__()
