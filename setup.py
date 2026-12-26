@@ -228,7 +228,6 @@ try:
         "openai",
         "tiktoken",
         "langdetect",
-        "ebooklib",
         "numpy",
         "qt_material",
         "deep_translator",     # 'deep-translator' değil, Python modül adı 'deep_translator'

@@ -107,8 +107,6 @@ hiddenimports = [
     "tiktoken.registry",
     "tiktoken_ext",
     "tiktoken_ext.openai_public",
-    "ebooklib",
-    "ebooklib.epub",
     "bs4",
     "numpy",
     "matplotlib",
@@ -145,11 +143,6 @@ except Exception:
 
 try:
     datas += collect_data_files("tiktoken")
-except Exception:
-    pass
-
-try:
-    datas += collect_data_files("ebooklib")
 except Exception:
     pass
 

@@ -17,9 +17,6 @@ openai>=1.0.0
 # --- ML / Terminoloji / Çeviri Kalite ---
 langdetect>=1.0.9
 
-# --- EPUB Dışa Aktarma ---
-ebooklib>=0.18
-
 # --- API İstatistik Grafikleri ---
 matplotlib>=3.7.0
 

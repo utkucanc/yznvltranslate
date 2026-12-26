@@ -2,7 +2,7 @@ from core.localization import tr_log
 import os
 import datetime
 from PyQt6.QtCore import QObject, pyqtSignal
-from ebooklib import epub
+from core.epub_builder import EpubBuilder
 from logger import app_logger
 
 class EpubWorker(QObject):
@@ -43,12 +43,11 @@ class EpubWorker(QObject):
             else:
                 epub_filename = f'{self.project_name}_{timestamp}.epub'
             epub_path = os.path.join(self.output_folder, epub_filename)
-            book = epub.EpubBook()
-            book.set_identifier(f'id_{timestamp}')
-            book.set_title(self.project_name)
-            book.set_language('tr')
-            book.add_author('NovelAlem Çeviri Aracı')
-            chapters = []
+            builder = EpubBuilder(
+                title=self.project_name,
+                language='tr',
+                author='NovelAlem Çeviri Aracı',
+            )
             total_files = len(valid_files)
             for (i, file_path) in enumerate(valid_files):
                 if not self.is_running:
@@ -59,22 +58,12 @@ class EpubWorker(QObject):
                 try:
                     with open(file_path, 'r', encoding='utf-8') as f:
                         content = f.read()
-                    html_content = f'<h2>{chapter_title}</h2>'
-                    paragraphs = content.split('\n')
-                    html_content += ''.join((f'<p>{p}</p>' for p in paragraphs if p.strip()))
-                    chapter = epub.EpubHtml(title=chapter_title, file_name=f'chapter_{i + 1}.xhtml', lang='tr')
-                    chapter.content = html_content
-                    book.add_item(chapter)
-                    chapters.append(chapter)
+                    builder.add_chapter(chapter_title, content.split('\n'))
                 except Exception as e:
                     app_logger.warning(tr_log('core.workers.epub_worker', 81, f'Uyarı: {file_name} işlenirken hata: {e}'))
                 self.progress.emit(i + 1, total_files)
             if self.is_running:
-                book.toc = chapters
-                book.spine = ['nav'] + chapters
-                book.add_item(epub.EpubNcx())
-                book.add_item(epub.EpubNav())
-                epub.write_epub(epub_path, book, {})
+                builder.write(epub_path)
                 msg = f'EPUB başarıyla oluşturuldu:\n{epub_filename}'
                 if self.skipped_count > 0:
                     msg += f'\n({self.skipped_count} hatalı dosya atlandı)'
