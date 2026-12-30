@@ -73,7 +73,7 @@ pip install -r requirements.txt
 # Geliştirme, test ve paketleme (pytest, ruff, cx_Freeze) için:
 pip install -r requirements-dev.txt
 ```
-- Tavsiye edilen Python sürümü: **Python 3.13**
+- Tavsiye edilen Python sürümü: **Python 3.15**
 - v3.3.0 ile iki yeni bağımlılık eklendi: `keyring>=25.0.0` (API anahtarı saklama) ve `send2trash>=1.8.3` (geri dönüşüm kutusu). Kaynak koddan çalıştırıyorsanız `pip install -r requirements.txt` komutunu yeniden çalıştırın.
 
 ---
