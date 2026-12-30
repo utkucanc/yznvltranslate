@@ -21,7 +21,7 @@ def estimate_tokens(text):
     non_cjk_token_estimate = len(remaining_text) / 4.0
     cjk_token_estimate = cjk_count * 1.4
     total = non_cjk_token_estimate + cjk_token_estimate
-    return int(round(total))
+    return round(total)
 
 def get_local_token_count_approx(text):
     """
@@ -37,7 +37,7 @@ def get_local_token_count_approx(text):
     non_cjk_token_estimate = len(remaining_text) / 4.0
     cjk_token_estimate = cjk_count * 1.4
     total = non_cjk_token_estimate + cjk_token_estimate
-    return int(round(total))
+    return round(total)
 
 def count_tokens_in_text(text, api_key=None, model_version='gemini-2.5-flash', endpoint_id=None, endpoint_config=None):
     """
@@ -71,7 +71,7 @@ def count_tokens_in_text(text, api_key=None, model_version='gemini-2.5-flash', e
                         continue
                     else:
                         return (None, 'API Kota Sınırı Aşıldı.')
-                raise inner_e
+                raise
     except ImportError:
         app_logger.warning(tr_log('core.workers.token_counter', 124, 'llm_provider yüklenemedi, eski Gemini yöntemine dönülüyor.'))
         return _legacy_count_tokens(text, api_key, model_version)
@@ -111,7 +111,7 @@ def load_token_data(config_folder_path):
         try:
             with open(token_data_path, 'r', encoding='utf-8') as f:
                 return json.load(f)
-        except:
+        except Exception:
             return {'file_token_data': {}, 'total_original_tokens': 0, 'total_translated_tokens': 0, 'total_combined_tokens': 0}
     return {'file_token_data': {}, 'total_original_tokens': 0, 'total_translated_tokens': 0, 'total_combined_tokens': 0}
 

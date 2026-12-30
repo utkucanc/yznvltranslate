@@ -108,7 +108,7 @@ class TranslationErrorCheckWorker(QObject):
                 os.makedirs(self.report_folder, exist_ok=True)
                 high_report = os.path.join(self.report_folder, 'hata_kontrol_yuksek.txt')
                 with open(high_report, 'w', encoding='utf-8') as f:
-                    f.write(f'=== Yüksek Riskli / Hatalı Çevrilmiş Dosyalar ===\n')
+                    f.write('=== Yüksek Riskli / Hatalı Çevrilmiş Dosyalar ===\n')
                     f.write(f'Toplam: {len(high_ratio_files)} dosya\n\n')
                     for fi in high_ratio_files:
                         f.write(f"Dosya: {fi['filename']}\n")
@@ -120,7 +120,7 @@ class TranslationErrorCheckWorker(QObject):
                         f.write('-' * 40 + '\n')
                 low_report = os.path.join(self.report_folder, 'hata_kontrol_dusuk.txt')
                 with open(low_report, 'w', encoding='utf-8') as f:
-                    f.write(f'=== Düşük Riskli / Şüpheli Dosyalar ===\n')
+                    f.write('=== Düşük Riskli / Şüpheli Dosyalar ===\n')
                     f.write(f'Toplam: {len(low_ratio_files)} dosya\n\n')
                     for fi in low_ratio_files:
                         f.write(f"Dosya: {fi['filename']}\n")
@@ -130,7 +130,7 @@ class TranslationErrorCheckWorker(QObject):
                         f.write('-' * 40 + '\n')
                 low_line_report = os.path.join(self.report_folder, 'hata_kontrol_dusuk_satir.txt')
                 with open(low_line_report, 'w', encoding='utf-8') as f:
-                    f.write(f'=== Düşük Satır Sayılı Dosyalar ===\n')
+                    f.write('=== Düşük Satır Sayılı Dosyalar ===\n')
                     f.write(f'Toplam: {len(low_line_files)} dosya (Eşik: {self.min_line_count} satır)\n\n')
                     for fi in low_line_files:
                         f.write(f"Dosya: {fi['filename']}\n")

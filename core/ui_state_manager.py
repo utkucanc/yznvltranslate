@@ -71,7 +71,6 @@ class UIStateManager:
 
     def _disable_all_buttons(self, except_button: QPushButton = None):
         """Tüm aksiyonel butonları devre dışı bırakır."""
-        win = self.win
         buttons = self._get_all_action_buttons()
         for btn in buttons:
             if btn is not except_button:

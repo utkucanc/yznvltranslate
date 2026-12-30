@@ -61,11 +61,13 @@
     "msg_shutdown_confirm_title": "Otomatik Kapatma",
     "msg_shutdown_confirm_body": "İşlem bitince bilgisayar ONAYSIZ kapatılacak.\nDevam?",
     "about_title": "Hakkında",
-    "about_text": "Novel Çeviri Aracı.\n\nBu uygulama UtkuCanC tarafından webnovel çevirilerini yapay zeka desteği ile çevirisininin yapılması amacıyla geliştirilmiştir.\n\nSürüm: 1.9.9 (Uygulama genelinde loglama sistemi eklendi. Token sayımı donma ve veri kaybolma hataları giderildi.)\n\nSürüm: 2.0.0 (MCP-API Desteği, JS Selenium İndirme, Cache Desteği, Terminoloji Desteği ve daha fazlası)\n\nSürüm: 2.1.0 (SRP yeniden yapılandırma, Batch Sistemi(Geliştirilmekte), Asenkron Sistemi, Proje Bazlı SQLite, Sistem iyileştirmesi)\n\nSürüm: 2.2.0 (Toplu Çeviri (Batch Mode) ile Asenkron Çeviri aynı anda kullanılabilir hale getirildi (Daha hızlı çeviri imkanı.). API Pool ve MCP Endpoint rotasyonu eklendi. Bazı sorunlar giderildi.)\n\nSürüm: 2.3.0 (Yeni bir arayüz ve iyileştirmelerle birlikte daha stabil ve hızlı bir deneyim sunuldu. Tema düzenleme paneli eklendi.)\n\nSürüm: 2.4.0 (Çoklu Dil ve Lokalizasyon Desteği)\n\nGeliştirici: UtkuCanC\nMart 2026\n",
+    "about_text": "Novel Çeviri Aracı.\n\nBu uygulama UtkuCanC tarafından webnovel çevirilerini yapay zeka desteği ile çevirisininin yapılması amacıyla geliştirilmiştir.\n\nSürüm: {version}\n\nGeliştirici: UtkuCanC\n",
     "toast_translation_complete_title": "✅ Çeviri Tamamlandı",
     "toast_translation_complete_body": "{} dosya başarıyla çevrildi.",
     "shutdown_warning_title": "Uygulamayı Kapat",
     "shutdown_warning_body": "Devam eden işlemler var. Çıkmak istediğinizden emin misiniz? Tüm işlemler durdurulacaktır.",
+    "shutdown_timeout_title": "Çeviri Durduruluyor…",
+    "shutdown_timeout_body": "Çeviri durduruluyor… Bazı işlemler henüz tamamlanmadı.\n\nBeklemeye devam etmek ister misiniz, yoksa zorla kapatılsın mı?\n(Atomik yazım sayesinde tamamlanmış dosyalar korunur.)",
     "msg_api_mcp_reminder": "Ayarlardan API veya MCP seçmeyi unutmayın."
   },
   "menu_bar": {

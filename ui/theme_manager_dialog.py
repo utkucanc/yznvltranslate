@@ -434,7 +434,7 @@ class ThemeManagerDialog(QDialog):
         (label, ok2) = QInputDialog.getText(self, tr('theme_manager.msg_new_theme_title', 'Yeni Tema'), tr('theme_manager.msg_theme_label_body', 'Temaya görünür bir etiket verin:'), text=name.replace('_', ' ').title())
         if not ok2:
             return
-        from core.theme_engine import _deep_copy, DEFAULT_DARK_TOKENS
+        from core.theme_engine import _deep_copy
         tokens = _deep_copy(DEFAULT_DARK_TOKENS)
         if save_custom_theme(name, label.strip() or name, 'dark', tokens):
             self._load_theme_list()

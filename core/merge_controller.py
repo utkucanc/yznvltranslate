@@ -30,8 +30,9 @@ class MergeController:
             QMessageBox.warning(self.win, "Proje Seçilmedi", "Lütfen sol listeden bir proje seçin.")
             return
 
+        from core.app_paths import get_data_root
         project_name = current_item.text()
-        project_path = get_project_dir(os.getcwd(), project_name)
+        project_path = get_project_dir(get_data_root(), project_name)
 
         trslt_dir = get_subfolder_path(project_path, 'translate')
         selected_translated_file_paths = []

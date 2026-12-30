@@ -406,7 +406,8 @@ def _retranslate_current_chapter(win):
     if not os.path.exists(dwnld_path):
         QMessageBox.warning(win, 'Hata', f'Orijinal kaynak dosya bulunamadı:\n{dwnld_path}')
         return
-    config_path = os.path.join(get_subfolder_path(project_path, 'config'), 'config.ini')
+    from core.path_resolver import get_config_path
+    config_path = get_config_path(project_path)
     if not os.path.exists(config_path):
         QMessageBox.warning(win, 'Hata', 'Proje config.ini dosyası bulunamadı.')
         return

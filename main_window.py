@@ -25,6 +25,11 @@ from logger import app_logger
 from ui.request_counter_manager import RequestCounterManager
 from ui.app_settings_dialog import AppSettingsDialog, load_app_settings, apply_theme
 from core.path_resolver import get_project_dir, get_subfolder_path
+from core.app_paths import (
+    get_data_root,
+    needs_frozen_data_migration,
+    copy_legacy_data_to_data_root,
+)
 from ui.menu_bar_builder import build_menu_bar
 from ui.status_bar_manager import StatusBarManager
 from ui.file_table_interactions import FileTableInteractions
@@ -48,6 +53,65 @@ from core.process_controller import (
     ErrorCheckController, ChapterCheckController, MLTerminologyController
 )
 from ui.toast_widget import _ToastWidget
+
+
+def _load_project_settings_for_dialog(
+    config: configparser.ConfigParser,
+    config_path: str,
+    project_name: str,
+    gemini_version: str = "gemini-2.5-flash",
+) -> dict:
+    """Proje ayarları diyaloğu için config.ini'yi güvenli varsayılanlarla okur."""
+    from core.lang_utils import DEFAULT_SOURCE_LANG
+
+    data = {
+        "project_link": "",
+        "max_pages": None,
+        "max_retries": 3,
+        "api_key": "",
+        "deepl_api": "",
+        "yandex_api": "",
+        "startpromt": "",
+        "gemini_version": gemini_version,
+        "mcp_endpoint_id": None,
+        "cache_enabled": False,
+        "terminology_enabled": True,
+        "auto_terminology_extraction": True,
+        "async_enabled": False,
+        "async_threads": 3,
+        "batch_enabled": False,
+        "max_batch_chars": 33000,
+        "max_chapters_per_batch": 3,
+        "translation_provider": "llm",
+        "source_lang": DEFAULT_SOURCE_LANG,
+    }
+    if os.path.exists(config_path):
+        try:
+            with open(config_path, "r", encoding="utf-8") as f:
+                config.read_file(f)
+            data["project_link"] = config.get("ProjectInfo", "link", fallback="")
+            data["max_pages"] = config.getint("ProjectInfo", "max_pages", fallback=None)
+            data["max_retries"] = config.getint("ProjectInfo", "max_retries", fallback=3)
+            from core.secret_store import resolve_project_api_key
+            data["api_key"] = resolve_project_api_key(config, project_name, provider="llm")
+            data["deepl_api"] = resolve_project_api_key(config, project_name, provider="deepl")
+            data["yandex_api"] = resolve_project_api_key(config, project_name, provider="yandex")
+            data["startpromt"] = config.get("Startpromt", "startpromt", fallback="")
+            data["mcp_endpoint_id"] = config.get("MCP", "endpoint_id", fallback=None)
+            data["cache_enabled"] = config.getboolean("Features", "cache_enabled", fallback=False)
+            data["terminology_enabled"] = config.getboolean("Features", "terminology_enabled", fallback=True)
+            data["auto_terminology_extraction"] = config.getboolean("Features", "auto_terminology_extraction", fallback=True)
+            data["async_enabled"] = config.getboolean("Features", "async_enabled", fallback=False)
+            data["async_threads"] = config.getint("Features", "async_threads", fallback=3)
+            data["batch_enabled"] = config.getboolean("Batch", "batch_enabled", fallback=False)
+            data["max_batch_chars"] = config.getint("Batch", "max_batch_chars", fallback=33000)
+            data["max_chapters_per_batch"] = config.getint("Batch", "max_chapters_per_batch", fallback=3)
+            data["translation_provider"] = config.get("API", "translation_provider", fallback="llm")
+            raw_source_lang = config.get("ProjectInfo", "source_lang", fallback="")
+            data["source_lang"] = (raw_source_lang or "").strip() or DEFAULT_SOURCE_LANG
+        except Exception:
+            data["source_lang"] = DEFAULT_SOURCE_LANG
+    return data
 
 
 class MainWindow(QMainWindow):
@@ -389,8 +453,42 @@ class MainWindow(QMainWindow):
     # Uygulama Yapısı
     # ------------------------------------------------------------------
 
+    def _maybe_migrate_frozen_data(self):
+        """Dondurulmuş sürümde eski (exe yanı) veri varsa kullanıcıya sorup kopyalar."""
+        try:
+            should_ask, source_dir, target_dir = needs_frozen_data_migration()
+            if not should_ask:
+                return
+            reply = QMessageBox.question(
+                self,
+                tr("main_window.msg_frozen_migration_title", "Eski Veriler Bulundu"),
+                tr(
+                    "main_window.msg_frozen_migration_body",
+                    "Eski kurulum konumunda mevcut ayarlar veya projeler bulundu:\n{source}\n\n"
+                    "Bunlar yeni kullanıcı veri klasörüne kopyalansın mı?\n{target}\n\n"
+                    "(Eski dosyalar silinmez veya taşınmaz, yalnızca kopyalanır.)",
+                ).format(source=source_dir, target=target_dir),
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.Yes,
+            )
+            if reply == QMessageBox.StandardButton.Yes:
+                result = copy_legacy_data_to_data_root(source_dir, target_dir)
+                copied_str = ", ".join(result.get("copied", [])) or "—"
+                app_logger.info(tr_log("main_window", 402, f"Eski veriler yeni veri klasörüne kopyalandı: {copied_str}"))
+                QMessageBox.information(
+                    self,
+                    tr("main_window.msg_frozen_migration_done_title", "Kopyalama Tamamlandı"),
+                    tr(
+                        "main_window.msg_frozen_migration_done_body",
+                        "Veriler başarıyla kopyalandı ({copied}).\nKonum: {target}",
+                    ).format(copied=copied_str, target=target_dir),
+                )
+        except Exception as e:
+            app_logger.warning(tr_log("main_window", 404, f"Eski veri kopyalama kontrolü başarısız: {e}"))
+
     def _ensure_app_structure(self):
-        base_path = os.getcwd()
+        self._maybe_migrate_frozen_data()
+        base_path = get_data_root()
         paths = [
             os.path.join(base_path, "AppConfigs"),
             os.path.join(base_path, "AppConfigs", "Promts"),
@@ -425,7 +523,7 @@ class MainWindow(QMainWindow):
                 app_logger.warning(tr_log('main_window', 419, f"API anahtarı göçü çalıştırılamadı: {e}"))
 
     def get_gemini_model_version(self):
-        base_path = os.getcwd()
+        base_path = get_data_root()
         config_path = os.path.join(base_path, "AppConfigs", "GVersion.ini")
         config = configparser.ConfigParser()
         if os.path.exists(config_path):
@@ -506,7 +604,7 @@ class MainWindow(QMainWindow):
         projects = self.startup_data.get("projects") if hasattr(self, "startup_data") else None
         if projects is None:
             from core.project_manager import ProjectManager
-            projects = ProjectManager(os.getcwd()).list_projects()
+            projects = ProjectManager(get_data_root()).list_projects()
         for proj in projects:
             self.project_list.addItem(proj)
         try:
@@ -539,7 +637,7 @@ class MainWindow(QMainWindow):
             if not yandex_api and translation_provider == "yandex":
                 QMessageBox.warning(self, tr("main_window.msg_project_config_missing_title", "Yapılandırma Eksik"), tr("main_window.msg_project_config_missing_body", "Çeviri ve token sayımı için Yandex API anahtarı gereklidir."))
             try:
-                base_path = get_project_dir(os.getcwd(), project_name, create_if_new=True)
+                base_path = get_project_dir(get_data_root(), project_name, create_if_new=True)
                 if os.path.exists(base_path):
                     QMessageBox.warning(self, tr("main_window.msg_project_exists_title", "Hata"), tr("main_window.msg_project_exists_body", "'{}' adında bir proje zaten mevcut.").format(project_name))
                     return
@@ -612,7 +710,7 @@ class MainWindow(QMainWindow):
             return
 
         from core.file_deletion import delete_project_safe
-        project_path = get_project_dir(os.getcwd(), project_name)
+        project_path = get_project_dir(get_data_root(), project_name)
 
         def _confirm_permanent(name, _path, exc):
             perm_reply = QMessageBox.question(
@@ -647,52 +745,28 @@ class MainWindow(QMainWindow):
             QMessageBox.warning(self, "Proje Seçilmedi", "Lütfen ayarlarını düzenlemek istediğiniz bir proje seçin.")
             return
         project_name = current_item.text()
-        project_path = get_project_dir(os.getcwd(), project_name)
+        project_path = get_project_dir(get_data_root(), project_name)
         config_dir = get_subfolder_path(project_path, "config")
         config_path = os.path.join(config_dir, "config.ini")
-        project_link = ""
-        max_pages = None
-        max_retries = 3
-        api_key = ""
-        deepl_api = ""
-        yandex_api = ""
-        startpromt = ""
         gemini_version = self.get_gemini_model_version()
-        mcp_endpoint_id = None
-        cache_enabled = False
-        terminology_enabled = True
-        auto_terminology_extraction = True
-        async_enabled = False
-        async_threads = 3
-        batch_enabled = False
-        max_batch_chars = 33000
-        max_chapters_per_batch = 3
-        translation_provider = "llm"
-        if os.path.exists(config_path):
-            try:
-                with open(config_path, "r", encoding="utf-8") as f:
-                    self.config.read_file(f)
-                project_link = self.config.get("ProjectInfo", "link", fallback="")
-                max_pages = self.config.getint("ProjectInfo", "max_pages", fallback=None)
-                max_retries = self.config.getint("ProjectInfo", "max_retries", fallback=3)
-                from core.secret_store import resolve_project_api_key
-                api_key = resolve_project_api_key(self.config, project_name, provider="llm")
-                deepl_api = resolve_project_api_key(self.config, project_name, provider="deepl")
-                yandex_api = resolve_project_api_key(self.config, project_name, provider="yandex")
-                startpromt = self.config.get("Startpromt", "startpromt", fallback="")
-                mcp_endpoint_id = self.config.get("MCP", "endpoint_id", fallback=None)
-                cache_enabled = self.config.getboolean("Features", "cache_enabled", fallback=False)
-                terminology_enabled = self.config.getboolean("Features", "terminology_enabled", fallback=True)
-                auto_terminology_extraction = self.config.getboolean("Features", "auto_terminology_extraction", fallback=True)
-                async_enabled = self.config.getboolean("Features", "async_enabled", fallback=False)
-                async_threads = self.config.getint("Features", "async_threads", fallback=3)
-                batch_enabled = self.config.getboolean("Batch", "batch_enabled", fallback=False)
-                max_batch_chars = self.config.getint("Batch", "max_batch_chars", fallback=33000)
-                max_chapters_per_batch = self.config.getint("Batch", "max_chapters_per_batch", fallback=3)
-                translation_provider = self.config.get("API", "translation_provider", fallback="llm")
-                source_lang = self.config.get("ProjectInfo", "source_lang", fallback=None)
-            except Exception:
-                source_lang = None
+        loaded = _load_project_settings_for_dialog(self.config, config_path, project_name, gemini_version)
+        project_link = loaded["project_link"]
+        max_pages = loaded["max_pages"]
+        max_retries = loaded["max_retries"]
+        api_key = loaded["api_key"]
+        deepl_api = loaded["deepl_api"]
+        yandex_api = loaded["yandex_api"]
+        startpromt = loaded["startpromt"]
+        mcp_endpoint_id = loaded["mcp_endpoint_id"]
+        terminology_enabled = loaded["terminology_enabled"]
+        auto_terminology_extraction = loaded["auto_terminology_extraction"]
+        async_enabled = loaded["async_enabled"]
+        async_threads = loaded["async_threads"]
+        batch_enabled = loaded["batch_enabled"]
+        max_batch_chars = loaded["max_batch_chars"]
+        max_chapters_per_batch = loaded["max_chapters_per_batch"]
+        translation_provider = loaded["translation_provider"]
+        source_lang = loaded["source_lang"]
         self.max_retries = max_retries
         dialog = ProjectSettingsDialog(
             project_name, project_link, max_pages, api_key, startpromt, gemini_version,deepl_api,yandex_api, self,
@@ -881,7 +955,7 @@ class MainWindow(QMainWindow):
             return
 
         project_name = current_item.text()
-        self.current_project_path = get_project_dir(os.getcwd(), project_name)
+        self.current_project_path = get_project_dir(get_data_root(), project_name)
         self.translateButton.setEnabled(True)
         self.splitButton.setEnabled(True)
         self.mergeButton.setEnabled(True)
@@ -1045,13 +1119,14 @@ class MainWindow(QMainWindow):
         QDesktopServices.openUrl(QUrl("https://github.com/utkucanc/yznvltranslate"))
 
     def show_about_dialog(self):
+        from version import __version__
         QMessageBox.about(self,
             tr("main_window.about_title", "Hakkında"),
             tr("main_window.about_text",
                "Novel Çeviri Aracı.\n\n"
                "Bu uygulama UtkuCanC tarafından webnovel çevirilerini yapay zeka desteği ile çevirisininin yapılması amacıyla geliştirilmiştir.\n\n"
-               "Sürüm: 2.4.0 (Yeni Pro UI + Koyu Tema + Sidebar Navigasyonu)\n\n"
-               "Geliştirici: UtkuCanC\n"))
+               "Sürüm: {version}\n\n"
+               "Geliştirici: UtkuCanC\n").format(version=__version__))
 
     # ------------------------------------------------------------------
     # Toast Bildirimi
@@ -1097,33 +1172,68 @@ class MainWindow(QMainWindow):
     # Kapatma
     # ------------------------------------------------------------------
 
+    def _get_shutdown_coordinator(self):
+        if not hasattr(self, "_shutdown_coordinator") or self._shutdown_coordinator is None:
+            from PySide6.QtCore import QTimer
+            from core.shutdown_coordinator import GracefulShutdownCoordinator
+
+            def _get_controllers():
+                return [
+                    self.translation_ctrl, self.cleaning_ctrl,
+                    self.merge_ctrl, self.token_ctrl, self.chapter_check_ctrl,
+                    self.epub_ctrl, self.error_check_ctrl, self.split_ctrl,
+                    self.ml_terminology_ctrl,
+                ]
+
+            def _start_timer(timeout_ms, callback):
+                timer = QTimer(self)
+                timer.setSingleShot(True)
+                timer.timeout.connect(callback)
+                timer.start(timeout_ms)
+                return timer
+
+            def _stop_timer(timer):
+                if timer is not None and timer.isActive():
+                    timer.stop()
+
+            def _confirm_stop():
+                reply = QMessageBox.question(
+                    self,
+                    tr("main_window.shutdown_warning_title", "Uygulamayı Kapat"),
+                    tr("main_window.shutdown_warning_body", "Devam eden işlemler var. Çıkmak istediğinizden emin misiniz? Tüm işlemler durdurulacaktır."),
+                    QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                    QMessageBox.StandardButton.No,
+                )
+                return reply == QMessageBox.StandardButton.Yes
+
+            def _confirm_force_close():
+                reply = QMessageBox.question(
+                    self,
+                    tr("main_window.shutdown_timeout_title", "Çeviri Durduruluyor…"),
+                    tr(
+                        "main_window.shutdown_timeout_body",
+                        "Çeviri durduruluyor… Bazı işlemler henüz tamamlanmadı.\n\n"
+                        "Beklemeye devam etmek ister misiniz, yoksa zorla kapatılsın mı?\n"
+                        "(Atomik yazım sayesinde tamamlanmış dosyalar korunur.)",
+                    ),
+                    QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                    QMessageBox.StandardButton.No,
+                )
+                return reply == QMessageBox.StandardButton.Yes
+
+            self._shutdown_coordinator = GracefulShutdownCoordinator(
+                _get_controllers,
+                on_close=self.close,
+                start_timer=_start_timer,
+                stop_timer=_stop_timer,
+                confirm_stop=_confirm_stop,
+                confirm_force_close=_confirm_force_close,
+                timeout_ms=5000,
+            )
+        return self._shutdown_coordinator
+
     def closeEvent(self, event):
-        controllers = [
-            self.translation_ctrl, self.cleaning_ctrl,
-            self.merge_ctrl, self.token_ctrl, self.chapter_check_ctrl,
-            self.epub_ctrl, self.error_check_ctrl, self.split_ctrl,
-        ]
-        running = [c for c in controllers if c.is_running()]
-        if running:
-            reply = QMessageBox.question(self,
-                tr("main_window.shutdown_warning_title", "Uygulamayı Kapat"),
-                tr("main_window.shutdown_warning_body", "Devam eden işlemler var. Çıkmak istediğinizden emin misiniz? Tüm işlemler durdurulacaktır."),
-                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-                QMessageBox.StandardButton.No)
-            if reply == QMessageBox.StandardButton.Yes:
-                for c in running:
-                    c.stop()
-                for _ in range(5):
-                    if not any(c.is_running() for c in controllers):
-                        break
-                    time.sleep(1)
-                else:
-                    sys.exit()
-                event.accept()
-            else:
-                event.ignore()
-        else:
-            event.accept()
+        self._get_shutdown_coordinator().handle_close_event(event)
 
 
 if __name__ == "__main__":

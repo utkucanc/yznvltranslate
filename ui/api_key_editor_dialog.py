@@ -26,8 +26,8 @@ except ImportError:
 # --- Yardımcı Fonksiyonlar ---
 def get_config_path(subfolder):
     """AppConfigs altındaki klasör yollarını döndürür."""
-    base_path = os.getcwd()
-    path = os.path.join(base_path, "AppConfigs", subfolder)
+    from core.app_paths import get_appconfigs_file
+    path = get_appconfigs_file(subfolder)
     if not os.path.exists(path):
         os.makedirs(path)
     return path
@@ -178,4 +178,4 @@ class ApiKeyEditorDialog(QDialog):
                 if os.path.exists(path):
                     os.remove(path)
                 self.load_keys()
-            except: pass
+            except Exception: pass

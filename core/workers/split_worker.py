@@ -7,7 +7,8 @@ from PySide6.QtCore import QObject, Signal
 def _get_split_separator() -> str:
     """app_settings.json'dan split_separator ayarını okur."""
     try:
-        settings_path = os.path.join(os.getcwd(), "AppConfigs", "app_settings.json")
+        from core.app_paths import get_appconfigs_file
+        settings_path = get_appconfigs_file("app_settings.json")
         if os.path.exists(settings_path):
             with open(settings_path, "r", encoding="utf-8") as f:
                 data = json.load(f)

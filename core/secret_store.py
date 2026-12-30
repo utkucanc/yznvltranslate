@@ -31,7 +31,10 @@ def is_placeholder(value: Optional[str]) -> bool:
 
 
 def _get_base_dir(base_dir: Optional[str] = None) -> str:
-    return base_dir or os.getcwd()
+    if base_dir:
+        return base_dir
+    from core.app_paths import get_data_root
+    return get_data_root()
 
 
 def _try_init_keyring():
@@ -605,10 +608,11 @@ def migrate_plaintext_secrets(base_dir: Optional[str] = None) -> dict:
             app_logger.warning(tr_log("core.secret_store", 13, f"app_settings.json göçü başarısız: {e}"))
 
     # 4. Project/*/config/config.ini
+    from core.path_resolver import get_config_path
     projects_root = os.path.join(root, "Project")
     if os.path.isdir(projects_root):
         for proj_name in sorted(os.listdir(projects_root)):
-            cfg_path = os.path.join(projects_root, proj_name, "config", "config.ini")
+            cfg_path = get_config_path(os.path.join(projects_root, proj_name))
             if not os.path.isfile(cfg_path):
                 continue
             try:

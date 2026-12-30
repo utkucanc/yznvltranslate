@@ -60,7 +60,7 @@ def test_migrate_project_structure(temp_dir):
     with open(sample_file, "w", encoding="utf-8") as f:
         f.write("Bölüm 1 metni")
 
-    success, msg = migrate_project_structure(temp_dir, "LegacyNovel")
+    success, _msg = migrate_project_structure(temp_dir, "LegacyNovel")
     assert success is True
 
     new_proj = os.path.join(temp_dir, "Project", "LegacyNovel")

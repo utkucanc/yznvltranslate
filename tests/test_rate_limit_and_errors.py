@@ -10,10 +10,12 @@ from unittest.mock import MagicMock
 
 import google.genai.errors as genai_errors
 import openai
+import pytest
 
 from core.llm_errors import (
     ContentBlockedError,
     DailyQuotaError,
+    LLMEmptyResponseError,
     ERROR_DIGER,
     ERROR_GECICI_LIMIT,
     ERROR_GUNLUK_KOTA,
@@ -163,3 +165,23 @@ def test_daily_quota_pauses_instead_of_terminating(monkeypatch, tmp_path):
     assert res is None
     assert len(paused_events) == 1
     assert "kota" in paused_events[0].lower()
+
+
+def test_empty_response_error_classification_and_raise(monkeypatch):
+    assert classify_llm_error(LLMEmptyResponseError("empty")) == ERROR_DIGER
+
+    ep_gem = {"id": "ep_gem", "name": "Gem", "type": "gemini", "model_id": "gemini-2.5-flash"}
+    p_gem = LLMProvider(endpoint=ep_gem, api_key="K")
+    fake_gem_client = MagicMock()
+    fake_gem_client.models.generate_content.return_value = SimpleNamespace(prompt_feedback=None, text="")
+    monkeypatch.setattr(p_gem, "_ensure_gemini", lambda: fake_gem_client)
+    with pytest.raises(LLMEmptyResponseError):
+        p_gem._gemini_generate("hi")
+
+    ep_oai = {"id": "ep_oai", "name": "Oai", "type": "openai_compatible", "model_id": "gpt-4o"}
+    p_oai = LLMProvider(endpoint=ep_oai, api_key="K")
+    fake_oai_client = MagicMock()
+    fake_oai_client.chat.completions.create.return_value = SimpleNamespace(choices=[])
+    monkeypatch.setattr(p_oai, "_ensure_openai", lambda: fake_oai_client)
+    with pytest.raises(LLMEmptyResponseError):
+        p_oai._openai_generate("hi")

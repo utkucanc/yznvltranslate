@@ -16,6 +16,7 @@ _LANG_ALIASES = {
 }
 
 _CJK_BASE_LANGS = frozenset({"zh", "ja", "ko"})
+DEFAULT_SOURCE_LANG = "en"
 
 
 def normalize_lang(code: str | None) -> str:

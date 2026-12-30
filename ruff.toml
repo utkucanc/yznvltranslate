@@ -1,0 +1,78 @@
+# Ruff yapılandırması — Novel Çeviri Aracı
+# Python 3.13 hedeflenir; mevcut kodda uzun satırlar bulunduğu için satır uzunluğu kısıtı (line-length / E501) uygulanmaz.
+target-version = "py313"
+
+[lint]
+# ==============================================================================
+# KATMAN 1 — ZORUNLU (CI'da `ruff check .` ile hata verir)
+# ==============================================================================
+# F    : Pyflakes (F821, F811, F841, F541 vb.; F401 şimdilik aşağıdaki ignore ile devre dışı)
+# E9   : Sözdizimi ve G/Ç hataları
+# E722 : Çıplak `except:` kullanımı
+# B023 : Döngü değişkeninin closure içinde geç bağlanması
+# B006 : Değiştirilebilir (mutable) varsayılan argüman
+# B008 : Varsayılan argümanda fonksiyon çağrısı
+select = [
+    "F",
+    "E9",
+    "E722",
+    "B023",
+    "B006",
+    "B008",
+]
+
+# ==============================================================================
+# KATMAN 2 — ÖNERİLEN (Yalnızca yerelde çalıştırılır, CI'ı bloklamaz)
+# ==============================================================================
+# Yerel geliştirme sırasında şu komutla çalıştırılabilir:
+#   ruff check --extend-select I,UP,SIM,RUF,PERF,TRY .
+#
+# - I    : Import sıralaması (isort)
+# - UP   : Python 3.13 sözdizimi modernizasyonu (pyupgrade)
+# - SIM  : Kod sadeleştirme önerileri (flake8-simplify)
+# - RUF  : Ruff'a özgü ek kurallar
+# - PERF : Performans iyileştirmeleri (perflint)
+# - TRY  : Hata yönetimi pratikleri (tryceratops)
+
+# ==============================================================================
+# YOK SAYILAN KURALLAR (ignore)
+# ==============================================================================
+ignore = [
+    # Geçici: F401 (kullanılmayan import) şu an çok fazla bulgu ürettiği için
+    # ZORUNLU katmandan hariç tutulmuştur; R3 tamamlandığında buradan kaldırılıp zorunlu yapılacaktır.
+    "F401",
+
+    # Kasıtlı geniş yakalama: masaüstü arayüzü ve log katmanı çökmemek için
+    # `except Exception` ve `try/except/pass` kullanır; kritik yollar ayrıca R4'te elle ele alınacaktır.
+    "BLE001",
+    "S110",
+
+    # f-string içindeki str() dönüşümü: tr_log şablon eşleşmesini bozabilir.
+    "RUF010",
+
+    # Geçersiz modül adı (ör. core/theme_defaultCreate.py): modül yeniden adlandırması
+    # içe aktarmaları ve setup.py'yi etkileyeceği için kapsam dışıdır.
+    "N999",
+
+    # Hata mesajı uzunluğu / try-except-else stil kuralları kod tabanındaki mevcut kalıplarla uyumsuz.
+    "TRY003",
+    "TRY300",
+
+    # Güvenlik kuralları: assert kullanımı (S101), standart random (S311),
+    # subprocess çağrıları (S603, S607) masaüstü uygulamasında kasıtlı ve yaygındır.
+    "S101",
+    "S311",
+    "S603",
+    "S607",
+]
+
+[lint.per-file-ignores]
+# Test dosyalarında assert (S101 / S), raise AssertionError (B011),
+# tip açıklaması (ANN) ve sihirli sayı (PLR2004) kuralları yok sayılır.
+"tests/**/*.py" = ["S", "B011", "ANN", "PLR2004"]
+
+# Yeniden ihraç (re-export) yapan dosyalar için geçici F401 istisnası:
+# R3 aşamasında `__all__` tanımlanarak kalıcı olarak çözülecektir.
+"dialogs.py" = ["F401"]
+"ui/__init__.py" = ["F401"]
+"core/__init__.py" = ["F401"]

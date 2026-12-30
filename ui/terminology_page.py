@@ -410,7 +410,8 @@ def _get_manager(win) -> TerminologyManager | None:
     if not project_path and hasattr(win, 'project_list') and win.project_list.currentItem():
         p_name = win.project_list.currentItem().text()
         if p_name:
-            project_path = get_project_dir(os.getcwd(), p_name)
+            from core.app_paths import get_data_root
+            project_path = get_project_dir(get_data_root(), p_name)
     if project_path and os.path.exists(project_path):
         return TerminologyManager(project_path)
     return None

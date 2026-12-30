@@ -15,6 +15,7 @@ from PySide6.QtGui import QFont
 import os
 from ui.dark_theme import BG_APP, BG_PANEL, BG_PANEL2, BORDER, TEXT_MAIN, TEXT_DIM, TEXT_FAINT, ACCENT_BLUE, ACCENT_GREEN
 from core.localization import tr
+from core.path_resolver import resolve_project_path
 NAV_ITEMS = [('🏠', 'sidebar.nav_dashboard', 'Dashboard', 0), ('📁', 'sidebar.nav_project', 'Project', 1), ('🔤', 'sidebar.nav_terminology', 'Terminology', 2), ('📝', 'sidebar.nav_text_editor', 'Text Editor', 3), ('✨', 'sidebar.nav_prompts', 'Prompts', 'dlg_prompt')]
 
 class SidebarButton(QPushButton):
@@ -140,7 +141,7 @@ def _open_terminology(win):
         if not project_path and hasattr(win, 'project_list') and win.project_list.currentItem():
             p_name = win.project_list.currentItem().text()
             if p_name:
-                project_path = os.path.join(os.getcwd(), p_name)
+                project_path = resolve_project_path(p_name)
         if not project_path or not os.path.exists(project_path):
             from PySide6.QtWidgets import QMessageBox
             from core.localization import tr

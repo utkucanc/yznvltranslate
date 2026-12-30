@@ -11,6 +11,7 @@ ProcessController — Küçük ölçekli işlem kontrolcüleri.
 """
 from core.localization import tr_log
 import os
+from core.app_paths import get_data_root
 from PySide6.QtCore import Qt, QThread
 from PySide6.QtWidgets import QMessageBox, QFileDialog
 from core.workers.cleaning_worker import CleaningWorker
@@ -36,7 +37,7 @@ class CleaningController:
             QMessageBox.warning(self.win, 'Proje Seçilmedi', 'Lütfen sol listeden bir proje seçin.')
             return
         project_name = current_item.text()
-        project_path = get_project_dir(os.getcwd(), project_name)
+        project_path = get_project_dir(get_data_root(), project_name)
         trslt_dir = get_subfolder_path(project_path, 'translate')
         dwnld_dir = get_subfolder_path(project_path, 'download')
         selected_file_paths = []
@@ -139,7 +140,7 @@ class SplitController:
             QMessageBox.warning(self.win, 'Proje Seçilmedi', 'Lütfen sol listeden bir proje seçin.')
             return
         project_name = current_item.text()
-        project_path = get_project_dir(os.getcwd(), project_name)
+        project_path = get_project_dir(get_data_root(), project_name)
         (input_file_path, _) = QFileDialog.getOpenFileName(self.win, 'Bölünecek TXT Dosyasını Seçin', '', 'Text Dosyaları (*.txt);;Tüm Dosyalar (*)')
         if not input_file_path:
             return
@@ -208,7 +209,7 @@ class EpubController:
             QMessageBox.warning(self.win, 'Proje Seçilmedi', 'Lütfen sol listeden bir proje seçin.')
             return
         project_name = current_item.text()
-        project_path = get_project_dir(os.getcwd(), project_name)
+        project_path = get_project_dir(get_data_root(), project_name)
         trslt_dir = get_subfolder_path(project_path, 'translate')
         selected_files = []
         for row in range(self.win.file_table.rowCount()):
@@ -428,7 +429,7 @@ class ChapterCheckController:
             QMessageBox.warning(self.win, 'Proje Seçilmedi', 'Lütfen sol listeden bir proje seçin.')
             return
         project_name = current_item.text()
-        project_path = get_project_dir(os.getcwd(), project_name)
+        project_path = get_project_dir(get_data_root(), project_name)
         trslt_dir = get_subfolder_path(project_path, 'translate')
         files_to_check = []
         for row in range(self.win.file_table.rowCount()):
@@ -497,7 +498,7 @@ class MLTerminologyController:
             QMessageBox.warning(self.win, 'Proje Seçilmedi', 'Lütfen sol listeden bir proje seçin.')
             return
         project_name = current_item.text()
-        project_path = get_project_dir(os.getcwd(), project_name)
+        project_path = get_project_dir(get_data_root(), project_name)
         if self.thread and self.thread.isRunning():
             QMessageBox.warning(self.win, 'Çalışıyor', 'Terminoloji işlemi zaten devam ediyor.')
             return

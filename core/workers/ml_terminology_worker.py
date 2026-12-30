@@ -44,7 +44,8 @@ class MLTerminologyWorker(QThread):
 
     def _save_last_operation(self, start_ch: int, end_ch: int):
         """Son terminoloji işleminin bölüm numaralarını proje config.ini'sine yazar."""
-        config_path = os.path.join(self.project_path, 'config', 'config.ini')
+        from core.path_resolver import get_config_path
+        config_path = get_config_path(self.project_path)
         cfg = configparser.ConfigParser()
         with _config_save_lock:
             try:
@@ -83,7 +84,8 @@ class MLTerminologyWorker(QThread):
         max_tokens = self.max_tokens
         if max_tokens is None:
             try:
-                settings_path = os.path.join(os.getcwd(), 'AppConfigs', 'app_settings.json')
+                from core.app_paths import get_appconfigs_file
+                settings_path = get_appconfigs_file('app_settings.json')
                 if os.path.exists(settings_path):
                     import json
                     with open(settings_path, 'r', encoding='utf-8') as f:

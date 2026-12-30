@@ -61,11 +61,13 @@
     "msg_shutdown_confirm_title": "Auto Shutdown",
     "msg_shutdown_confirm_body": "Computer will shut down WITHOUT confirmation when operation completes.\nContinue?",
     "about_title": "About",
-    "about_text": "Novel Translation Tool.\n\nThis application was developed by UtkuCanC to translate web novels using artificial intelligence support.\n\nVersion: 1.9.9 (App-wide logging system added. Token count freeze and data loss errors fixed.)\n\nVersion: 2.0.0 (MCP-API Support, JS Selenium Downloader, Cache Support, Terminology Support, and more)\n\nVersion: 2.1.0 (SRP restructuring, Batch System (Under development), Async System, Project-based SQLite, System improvements)\n\nVersion: 2.2.0 (Batch Translation Mode and Async Translation can now be used together for faster translation. API Pool and MCP Endpoint rotation added. Some bugs fixed.)\n\nVersion: 2.3.0 (New interface and improvements for a more stable and faster experience. Theme editor panel added.)\n\nVersion: 2.4.0 (Multi-language and Localization Support)\n\nDeveloper: UtkuCanC\nMarch 2026\n",
+    "about_text": "Novel Translation Tool.\n\nThis application was developed by UtkuCanC to translate web novels using artificial intelligence support.\n\nVersion: {version}\n\nDeveloper: UtkuCanC\n",
     "toast_translation_complete_title": "✅ Translation Completed",
     "toast_translation_complete_body": "{} files successfully translated.",
     "shutdown_warning_title": "Close Application",
     "shutdown_warning_body": "There are operations in progress. Are you sure you want to exit? All operations will be stopped.",
+    "shutdown_timeout_title": "Stopping Translation…",
+    "shutdown_timeout_body": "Stopping translation… Some tasks have not finished yet.\n\nDo you want to force close now?\n(Completed files are preserved thanks to atomic writes.)",
     "msg_api_mcp_reminder": "Don't forget to select API or MCP in the settings."
   },
   "menu_bar": {

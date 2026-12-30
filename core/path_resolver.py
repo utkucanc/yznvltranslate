@@ -58,23 +58,44 @@ def get_subfolder_path(project_path: str, folder_type: str, create: bool = False
     if create:
         os.makedirs(default_path, exist_ok=True)
     return default_path
+
+
+def resolve_project_path(project_name: str, base_dir: str | None = None) -> str:
+    """Proje adına göre proje klasörü yolunu çözer (Project/<ad> veya eski <ad>)."""
+    from core.app_paths import get_data_root
+    return get_project_dir(base_dir or get_data_root(), project_name)
+
+
+def get_config_path(project_path: str, create: bool = False) -> str:
+    """Proje klasörü içindeki config.ini dosyasının tam yolunu döndürür."""
+    config_dir = get_subfolder_path(project_path, "config", create=create)
+    return os.path.join(config_dir, "config.ini")
+
+
+def get_terminology_path(project_path: str, create: bool = False) -> str:
+    """Proje klasörü içindeki terminology.json dosyasının tam yolunu döndürür."""
+    config_dir = get_subfolder_path(project_path, "config", create=create)
+    return os.path.join(config_dir, "terminology.json")
 class get_appFolders_path():
     """
     Uygulamanın kurulu olduğu dizini çekmek için kullanılır.
     """
     
     def cfg():
-        project_path = os.getcwd()
+        from core.app_paths import get_data_root
+        project_path = get_data_root()
         aliases = App_Main_Folders.get("config","config")
         default_path = os.path.join(project_path,aliases[0])
         return default_path
     def acfg():
-        project_path = os.getcwd()
+        from core.app_paths import get_data_root
+        project_path = get_data_root()
         aliases = App_Main_Folders.get("AppConfigs","Appconfig")
         default_path = os.path.join(project_path,aliases[0])
         return default_path
     def prj():
-        project_path = os.getcwd()
+        from core.app_paths import get_data_root
+        project_path = get_data_root()
         aliases = App_Main_Folders.get("Project","project")
         default_path = os.path.join(project_path,aliases[0])
         return default_path

@@ -1139,7 +1139,7 @@ class TranslationWorker(QObject):
             try:
                 with open(self.error_log_path, 'r', encoding='utf-8') as f:
                     self.translation_errors = json.load(f)
-            except:
+            except Exception:
                 self.translation_errors = {}
         try:
             time.sleep(0.5)

@@ -26,8 +26,8 @@ except ImportError:
 # --- Yardımcı Fonksiyonlar ---
 def get_config_path(subfolder):
     """AppConfigs altındaki klasör yollarını döndürür."""
-    base_path = os.getcwd()
-    path = os.path.join(base_path, "AppConfigs", subfolder)
+    from core.app_paths import get_appconfigs_file
+    path = get_appconfigs_file(subfolder)
     if not os.path.exists(path):
         os.makedirs(path)
     return path
@@ -46,7 +46,7 @@ def load_files_to_combo(combobox, subfolder):
                     content = file.read().strip()
                 # Item text: Dosya Adı, Item Data: Dosya İçeriği
                 combobox.addItem(f.replace('.txt', ''), content)
-            except:
+            except Exception:
                 pass
 
 
@@ -148,7 +148,8 @@ class TerminologyDialog(QDialog):
         """Proje config.ini'den son terminoloji işlemi bilgisini okur ve QLabel'ı günceller."""
         try:
             import configparser
-            config_path = os.path.join(self.project_path, "config", "config.ini")
+            from core.path_resolver import get_config_path
+            config_path = get_config_path(self.project_path)
             if os.path.exists(config_path):
                 cfg = configparser.ConfigParser()
                 cfg.read(config_path, encoding="utf-8")

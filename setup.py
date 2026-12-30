@@ -101,9 +101,16 @@ elif "zip" in sys.argv:
 # --- cx_Freeze ve Modüller ---
 from cx_Freeze import setup, Executable
 
+import re as _re
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "version.py"), "r", encoding="utf-8") as _vf:
+    _ver_match = _re.search(r'^__version__\s*=\s*["\']([^"\']+)["\']', _vf.read(), _re.MULTILINE)
+if not _ver_match:
+    raise RuntimeError("version.py içinde __version__ bulunamadı.")
+_version_ns = {"__version__": _ver_match.group(1)}
+
 APP_NAME = "NovelCeviriAraci"
-APP_VERSION = "3.2.0"
-APP_TITLE = "Novel Çeviri Aracı v3.2.0"
+APP_VERSION = _version_ns["__version__"]
+APP_TITLE = f"Novel Çeviri Aracı v{APP_VERSION}"
 AUTHOR = "UtkuCanC"
 AUTHOR_EMAIL = "utkucancanatan@gmail.com"
 MAIN_SCRIPT = "main_window.py"
@@ -125,9 +132,11 @@ try:
         "dialogs",
         "logger",
         "sqlite3",
+        "version",
 
         # Core Modülleri
         "core",
+        "core.app_paths",
         "core.chapter_check_worker",
         "core.database_manager",
         "core.file_deletion",
@@ -272,6 +281,8 @@ try:
     add_file_if_exists("AppConfigs/Promts", "AppConfigs/Promts")
     add_file_if_exists("AppConfigs/GVersion.ini", "AppConfigs/GVersion.ini")
     add_file_if_exists("AppConfigs/app_settings.json", "AppConfigs/app_settings.json")
+    add_file_if_exists("AppConfigs/app_settings.default.json", "AppConfigs/app_settings.default.json")
+    add_file_if_exists("AppConfigs/app_settings.example.json", "AppConfigs/app_settings.example.json")
     add_file_if_exists("AppConfigs/MCP_Endpoints.json", "AppConfigs/MCP_Endpoints.json")
 
     # qt_material tema kaynak dosyaları
@@ -410,6 +421,10 @@ try:
     # 9. Otomatik Taşınabilir ZIP Arşivi Oluşturma (portable / zip komutu)
     # --------------------------------------------------------------------------
     if is_portable_zip:
+        portable_flag_path = os.path.join(BUILD_EXE_DIR, "portable.flag")
+        with open(portable_flag_path, "w", encoding="utf-8") as _pf:
+            _pf.write("")
+
         dist_dir = os.path.join(os.path.dirname(__file__), "dist")
         os.makedirs(dist_dir, exist_ok=True)
         zip_output_base = os.path.join(dist_dir, f"{APP_NAME}-{APP_VERSION}-Portable")
@@ -417,7 +432,7 @@ try:
         print("\n" + "=" * 70)
         print(f"[PORTABLE] '{BUILD_EXE_DIR}' klasörü ZIP olarak paketleniyor...")
         archive_path = shutil.make_archive(zip_output_base, "zip", BUILD_EXE_DIR)
-        print(f"[BAŞARILI] Taşınabilir Portable ZIP hazırlandı:")
+        print("[BAŞARILI] Taşınabilir Portable ZIP hazırlandı:")
         print(f"           -> {archive_path}")
         print("=" * 70)
 

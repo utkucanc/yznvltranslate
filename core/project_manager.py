@@ -11,19 +11,21 @@ from core.localization import tr_log
 import os
 import shutil
 import configparser
+from typing import ClassVar
 from logger import app_logger
 from core.path_resolver import get_project_dir, get_subfolder_path
 
 class ProjectManager:
     """Proje dizin ve konfigürasyon yöneticisi."""
-    PROJECT_SUBFOLDERS = ['download', 'translate', 'completed', 'config']
+    PROJECT_SUBFOLDERS: ClassVar[list[str]] = ['download', 'translate', 'completed', 'config']
 
     def __init__(self, base_dir: str=None):
         """
         Args:
-            base_dir: Projelerin aranacağı kök dizin. None ise os.getcwd() kullanılır.
+            base_dir: Projelerin aranacağı kök dizin. None ise get_data_root() kullanılır.
         """
-        self.base_dir = base_dir or os.getcwd()
+        from core.app_paths import get_data_root
+        self.base_dir = base_dir or get_data_root()
 
     def list_projects(self) -> list[str]:
         """config/config.ini dosyası olan tüm klasörleri (Project/ dizininde ve kökte) proje olarak döndürür."""
@@ -45,7 +47,7 @@ class ProjectManager:
                             projects.add(item)
             except Exception as e:
                 app_logger.error(tr_log('core.project_manager', 53, f'Proje listesi taranırken hata ({scan_dir}): {e}'))
-        return sorted(list(projects))
+        return sorted(projects)
 
     def create_project(self, project_name: str, project_link: str, api_key: str='', deepl_api: str='', yandex_api: str='', startpromt: str='', max_pages: int=None, max_retries: int=3, api_key_name: str='', mcp_endpoint_id: str=None) -> tuple[bool, str]:
         """

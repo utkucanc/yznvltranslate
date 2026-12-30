@@ -35,8 +35,9 @@ import threading
 import requests
 import logging
 from logger import app_logger
+from core.app_paths import get_appconfigs_file
 logger = logging.getLogger(__name__)
-_SETTINGS_PATH = os.path.join(os.getcwd(), 'AppConfigs', 'app_settings.json')
+_SETTINGS_PATH = get_appconfigs_file('app_settings.json')
 
 def _load_settings() -> dict:
     """app_settings.json dosyasını yükler; hata olursa boş dict döndürür."""

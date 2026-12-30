@@ -25,7 +25,11 @@ class RequestCounterManager:
     """Yapay zeka API istek sayısını endpoint/model bazında günlük takip eden sınıf."""
 
     def __init__(self, config_folder='AppConfigs'):
-        self.config_folder = os.path.join(os.getcwd(), config_folder)
+        from core.app_paths import get_appconfigs_dir, get_data_root
+        if config_folder == 'AppConfigs':
+            self.config_folder = get_appconfigs_dir()
+        else:
+            self.config_folder = os.path.join(get_data_root(), config_folder)
         os.makedirs(self.config_folder, exist_ok=True)
         self.stats_file = os.path.join(self.config_folder, 'request_stats.json')
         self.count_file = os.path.join(self.config_folder, 'request_count.json')

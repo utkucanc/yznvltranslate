@@ -1,6 +1,7 @@
 import os
 import json
 import re
+from core.app_paths import get_appconfigs_file, get_resource_path
 class LocalizationManager:
     _instance = None
     
@@ -14,7 +15,7 @@ class LocalizationManager:
         if self.initialized:
             return
         self.initialized = True
-        self.locales_dir = os.path.join(os.getcwd(), "AppConfigs", "locales")
+        self.locales_dir = get_resource_path("AppConfigs", "locales")
         os.makedirs(self.locales_dir, exist_ok=True)
         self.current_lang = "tr"
         self.translations = {}
@@ -22,7 +23,7 @@ class LocalizationManager:
         self.load_language()
 
     def get_current_language(self) -> str:
-        settings_file = os.path.join(os.getcwd(), "AppConfigs", "app_settings.json")
+        settings_file = get_appconfigs_file("app_settings.json")
         if os.path.exists(settings_file):
             try:
                 with open(settings_file, "r", encoding="utf-8") as f:
@@ -100,7 +101,7 @@ class LogLocalizationManager:
         if self.initialized:
             return
         self.initialized = True
-        self.locales_dir = os.path.join(os.getcwd(), "AppConfigs", "locales")
+        self.locales_dir = get_resource_path("AppConfigs", "locales")
         os.makedirs(self.locales_dir, exist_ok=True)
         self.current_lang = "tr"
         self.log_data = {}
@@ -108,7 +109,7 @@ class LogLocalizationManager:
         self.load_language()
 
     def get_current_language(self) -> str:
-        settings_file = os.path.join(os.getcwd(), "AppConfigs", "app_settings.json")
+        settings_file = get_appconfigs_file("app_settings.json")
         if os.path.exists(settings_file):
             try:
                 with open(settings_file, "r", encoding="utf-8") as f:

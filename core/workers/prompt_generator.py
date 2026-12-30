@@ -28,7 +28,8 @@ class ContextBuilder:
 
     def get_saved_prompts(self) -> str:
         """Kayıtlı başarılı promptları toplar."""
-        prompts_folder = os.path.join(os.getcwd(), 'AppConfigs', 'Promts')
+        from core.app_paths import get_appconfigs_file
+        prompts_folder = get_appconfigs_file('Promts')
         prompts = []
         if os.path.exists(prompts_folder):
             for f in sorted(os.listdir(prompts_folder)):
@@ -51,7 +52,8 @@ class ContextBuilder:
         if token_limit is None:
             try:
                 import json as _json
-                _settings_file = os.path.join(os.getcwd(), 'AppConfigs', 'app_settings.json')
+                from core.app_paths import get_appconfigs_file
+                _settings_file = get_appconfigs_file('app_settings.json')
                 if os.path.exists(_settings_file):
                     with open(_settings_file, 'r', encoding='utf-8') as _f:
                         _settings = _json.load(_f)
@@ -127,7 +129,8 @@ def _get_meta_prompt_template() -> str:
     """
     try:
         import json as _json
-        _settings_file = os.path.join(os.getcwd(), 'AppConfigs', 'app_settings.json')
+        from core.app_paths import get_appconfigs_file
+        _settings_file = get_appconfigs_file('app_settings.json')
         if os.path.exists(_settings_file):
             with open(_settings_file, 'r', encoding='utf-8') as _f:
                 _data = _json.load(_f)
@@ -199,7 +202,7 @@ def parse_generated_prompts(raw_text: str) -> dict:
     if not any(prompts.values()):
         prompts['A'] = raw_text.strip()
         QMessageBox.information(None, tr('prompt_generator_dialog.msg_parse_fail_title', 'Ayırma Başarısız!'), tr('prompt_generator_dialog.msg_parse_fail_body', 'Prompt ayrıştırma başarısız, ham metin A promptuna kaydedildi.'))
-        app_logger.error(tr_log('core.workers.prompt_generator', 250, f'Ayrıştırma başarısız, ham metin A promptuna kaydedildi.'))
+        app_logger.error(tr_log('core.workers.prompt_generator', 250, 'Ayrıştırma başarısız, ham metin A promptuna kaydedildi.'))
     return prompts
 
 class PromptGeneratorDialog(QDialog):
@@ -209,10 +212,11 @@ class PromptGeneratorDialog(QDialog):
         super().__init__(parent)
         self.setWindowTitle(tr('prompt_generator_dialog.window_title', 'Prompt Generator — {project_name}').format(project_name=project_name))
         self.resize(800, 700)
+        from core.app_paths import get_data_root
         from core.path_resolver import get_subfolder_path
         from core.path_resolver import get_project_dir
         self.project_name = project_name
-        self.project_path = get_project_dir(os.getcwd(), project_name)
+        self.project_path = get_project_dir(get_data_root(), project_name)
         self.generated_prompts = {'A': '', 'B': '', 'C': ''}
         self.selected_prompt = ''
         self._thread = None
@@ -308,7 +312,8 @@ class PromptGeneratorDialog(QDialog):
         app_logger.info(tr_log('core.workers.prompt_generator', 398, f'📊 Örneklem hazırlandı: ~{total_tokens:,} token. LLM bağlantısı kuruluyor...'))
         import configparser
         model_version = 'gemini-2.5-flash'
-        gversion_path = os.path.join(os.getcwd(), 'AppConfigs', 'GVersion.ini')
+        from core.app_paths import get_appconfigs_file
+        gversion_path = get_appconfigs_file('GVersion.ini')
         if os.path.exists(gversion_path):
             try:
                 gconfig = configparser.ConfigParser()
@@ -399,7 +404,8 @@ class PromptGeneratorDialog(QDialog):
             return
         self.selected_prompt = prompt_text
         try:
-            prompts_folder = os.path.join(os.getcwd(), 'AppConfigs', 'Promts')
+            from core.app_paths import get_appconfigs_file
+            prompts_folder = get_appconfigs_file('Promts')
             os.makedirs(prompts_folder, exist_ok=True)
             label_map = {'A': 'Literal', 'B': 'Natural', 'C': 'Balanced'}
             for key in ['A', 'B', 'C']:

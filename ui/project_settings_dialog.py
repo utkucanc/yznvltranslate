@@ -33,8 +33,8 @@ except ImportError:
 # --- Yardımcı Fonksiyonlar ---
 def get_config_path(subfolder):
     """AppConfigs altındaki klasör yollarını döndürür."""
-    base_path = os.getcwd()
-    path = os.path.join(base_path, "AppConfigs", subfolder)
+    from core.app_paths import get_appconfigs_file
+    path = get_appconfigs_file(subfolder)
     if not os.path.exists(path):
         os.makedirs(path)
     return path
@@ -52,7 +52,7 @@ def load_files_to_combo(combobox, subfolder):
                 with open(file_path, 'r', encoding='utf-8') as file:
                     content = file.read().strip()
                 combobox.addItem(f.replace('.txt', ''), content)
-            except:
+            except Exception:
                 pass
 
 
@@ -380,7 +380,8 @@ class ProjectSettingsDialog(QDialog):
 
         # Veritabanı taşıma butonu
         from core.database_manager import DatabaseManager
-        project_path = get_project_dir(os.getcwd(), self.project_name)
+        from core.app_paths import get_data_root
+        project_path = get_project_dir(get_data_root(), self.project_name)
         self.db_mgr = DatabaseManager(project_path)
         self.db_migrate_btn = QPushButton(
             tr('project_settings.btn_db_migrate', '📦 Eski Projeyi Veritabanına Taşı (Hızlandır)')
@@ -596,7 +597,8 @@ class ProjectSettingsDialog(QDialog):
         )
         self.db_migrate_btn.setEnabled(False)
         QApplication.processEvents()
-        project_path = get_project_dir(os.getcwd(), self.project_name)
+        from core.app_paths import get_data_root
+        project_path = get_project_dir(get_data_root(), self.project_name)
         try:
             legacy_flm = FileListManager(project_path)
             success = self.db_mgr.sync_directory_to_db(legacy_flm)

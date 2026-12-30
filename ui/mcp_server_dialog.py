@@ -15,8 +15,8 @@ except ImportError:
 
 def get_config_path(subfolder):
     """AppConfigs altındaki klasör yollarını döndürür."""
-    base_path = os.getcwd()
-    path = os.path.join(base_path, 'AppConfigs', subfolder)
+    from core.app_paths import get_appconfigs_file
+    path = get_appconfigs_file(subfolder)
     if not os.path.exists(path):
         os.makedirs(path)
     return path
@@ -34,7 +34,7 @@ def load_files_to_combo(combobox, subfolder):
                 with open(file_path, 'r', encoding='utf-8') as file:
                     content = file.read().strip()
                 combobox.addItem(f.replace('.txt', ''), content)
-            except:
+            except Exception:
                 pass
 
 class MCPServerDialog(QDialog):
@@ -168,7 +168,7 @@ class MCPServerDialog(QDialog):
             QMessageBox.warning(self, tr('new_project.msg_warning_title', 'Uyarı'), tr('mcp_server.msg_no_keys_found', 'API Editöründe kayıtlı anahtar bulunamadı.'))
             return
         key_names = [f.replace('.txt', '') for f in key_files]
-        from PySide6.QtWidgets import QListWidget, QListWidgetItem, QDialogButtonBox
+        from PySide6.QtWidgets import QListWidget, QListWidgetItem
         dlg = QDialog(self)
         dlg.setWindowTitle(tr('mcp_server.dlg_select_api_title', 'API Anahtarı Seç'))
         dlg.resize(350, 300)
@@ -391,7 +391,7 @@ class MCPServerDialog(QDialog):
             if self.headers_input.text().strip():
                 try:
                     headers = _json.loads(self.headers_input.text().strip())
-                except:
+                except Exception:
                     pass
             ep_config = {'id': ep_id, 'name': self.name_input.text().strip(), 'type': ep_type, 'model_id': model_id, 'base_url': base_url, 'use_key_rotation': False, 'headers': headers}
             provider = LLMProvider(endpoint=ep_config, api_key=test_key)

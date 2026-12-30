@@ -6,6 +6,7 @@ from core.localization import tr_log
 import sqlite3
 import os
 import time
+from typing import ClassVar
 from logger import app_logger
 
 class DatabaseManager:
@@ -18,7 +19,7 @@ class DatabaseManager:
     def db_exists(self) -> bool:
         """Veritabanının var olup olmadığını kontrol eder."""
         return os.path.exists(self.db_path)
-    EXPECTED_COLUMNS = {'sort_key', 'original_file_name', 'original_file_path', 'translated_file_name', 'translated_file_path', 'translation_status', 'is_translated', 'display_status'}
+    EXPECTED_COLUMNS: ClassVar[set[str]] = {'sort_key', 'original_file_name', 'original_file_path', 'translated_file_name', 'translated_file_path', 'translation_status', 'is_translated', 'display_status'}
 
     def init_db(self):
         """Veritabanı bağlantısı açar, tablo yoksa oluşturur."""

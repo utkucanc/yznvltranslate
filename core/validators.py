@@ -48,7 +48,7 @@ def validate_project_name(name: str) -> tuple[bool, str]:
             "Proje adı yol ayırıcı (/, \\) veya '..' içeremez.",
         )
 
-    if name.endswith(".") or name.endswith(" "):
+    if name.endswith((".", " ")):
         return False, tr(
             "validators.trailing_dot_space",
             "Proje adı nokta veya boşluk ile bitemez.",

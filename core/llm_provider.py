@@ -13,11 +13,12 @@ import hashlib
 import threading
 import time
 from logger import app_logger
-from core.llm_errors import ContentBlockedError
+from core.app_paths import get_appconfigs_file
+from core.llm_errors import ContentBlockedError, LLMEmptyResponseError
 from core.workers.rate_limiter import RateLimiter
 
-MCP_ENDPOINTS_FILE = os.path.join(os.getcwd(), 'AppConfigs', 'MCP_Endpoints.json')
-MCP_KEYS_FOLDER = os.path.join(os.getcwd(), 'AppConfigs', 'APIKeys', 'MCP')
+MCP_ENDPOINTS_FILE = get_appconfigs_file('MCP_Endpoints.json')
+MCP_KEYS_FOLDER = get_appconfigs_file('APIKeys', 'MCP')
 DEFAULT_REQUEST_TIMEOUT = 120  # saniye (varsayılan SDK zaman aşımı)
 
 _ENDPOINT_LIMITERS: dict[str, RateLimiter] = {}
@@ -154,7 +155,7 @@ class LLMProvider:
         tokens = provider.count_tokens(text)
     """
 
-    def __init__(self, endpoint_id: str=None, endpoint: dict=None, api_key: str=None, timeout: float | int = None):
+    def __init__(self, endpoint_id: str=None, endpoint: dict=None, api_key: str=None, timeout: float = None):
         """
         Args:
             endpoint_id: MCP_Endpoints.json'daki endpoint ID.  endpoint parametresi verilmemişse kullanılır.
@@ -237,7 +238,7 @@ class LLMProvider:
         if hasattr(response, 'prompt_feedback') and response.prompt_feedback and response.prompt_feedback.block_reason:
             raise ContentBlockedError(f'İçerik engellendi: {response.prompt_feedback.block_reason.name}')
         if not response.text:
-            raise Exception("API'den boş veya geçersiz metin alındı.")
+            raise LLMEmptyResponseError("API'den boş veya geçersiz metin alındı.")
         return response.text
 
     def _gemini_count_tokens(self, text: str) -> int:
@@ -285,7 +286,7 @@ class LLMProvider:
         client = self._ensure_openai()
         response = client.chat.completions.create(model=self.model_id, messages=[{'role': 'user', 'content': prompt}], temperature=0.7)
         if not response.choices:
-            raise Exception("API'den boş yanıt alındı.")
+            raise LLMEmptyResponseError("API'den boş yanıt alındı.")
         return response.choices[0].message.content
 
     def _openai_count_tokens(self, text: str) -> int:
@@ -339,8 +340,8 @@ def create_provider_from_config(project_path: str, fallback_api_key: str=None, s
     - `strict=False` (varsayılan) iken eski geri dönüş davranışı korunur.
     """
     import configparser
-    from core.path_resolver import get_subfolder_path
-    config_path = os.path.join(get_subfolder_path(project_path, 'config'), 'config.ini')
+    from core.path_resolver import get_config_path
+    config_path = get_config_path(project_path)
     config = configparser.ConfigParser()
     project_endpoint_id = None
     api_key = fallback_api_key

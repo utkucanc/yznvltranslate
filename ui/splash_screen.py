@@ -102,7 +102,8 @@ class CustomSplashScreen(QWidget):
         title_lbl = QLabel("Novel Çeviri Aracı")
         title_lbl.setStyleSheet(f"color:{TEXT_MAIN}; font-size:15px; font-weight:bold; border:none;")
 
-        ver_lbl = QLabel("v3.1.0")
+        from version import __version__
+        ver_lbl = QLabel(f"v{__version__}")
         ver_lbl.setStyleSheet(f"color:{ACCENT_BLUE}; font-size:11px; font-weight:600; background:{ACCENT_BLUE}22; padding:2px 8px; border-radius:4px; border:none;")
 
         title_row.addWidget(title_lbl)

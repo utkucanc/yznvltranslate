@@ -51,7 +51,8 @@ def _get_last_operation(project_path: str) -> tuple[int, int]:
 def _get_ml_max_tokens() -> int:
     """app_settings.json'dan ml_max_tokens değerini okur."""
     try:
-        settings_path = os.path.join(os.getcwd(), "AppConfigs", "app_settings.json")
+        from core.app_paths import get_appconfigs_file
+        settings_path = get_appconfigs_file("app_settings.json")
         if os.path.exists(settings_path):
             import json
             with open(settings_path, "r", encoding="utf-8") as f:

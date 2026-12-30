@@ -28,10 +28,11 @@ def ensure_default_themes(base_path: str=None) -> None:
     - system.json
 
     Args:
-        base_path: Uygulamanın çalıştığı kök dizin. None ise os.getcwd() kullanılır.
+        base_path: Uygulamanın çalıştığı kök dizin. None ise get_data_root() kullanılır.
     """
     if base_path is None:
-        base_path = os.getcwd()
+        from core.app_paths import get_data_root
+        base_path = get_data_root()
     themes_dir = os.path.join(base_path, 'AppConfigs', 'themes')
     try:
         os.makedirs(themes_dir, exist_ok=True)

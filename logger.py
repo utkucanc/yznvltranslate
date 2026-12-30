@@ -4,7 +4,24 @@ import re
 import sys
 import json
 import traceback
+import importlib.util
 from logging.handlers import RotatingFileHandler
+
+
+def _load_app_paths():
+    mod = sys.modules.get("core.app_paths")
+    if mod is not None:
+        return mod
+    app_paths_file = os.path.join(os.path.dirname(os.path.abspath(__file__)), "core", "app_paths.py")
+    spec = importlib.util.spec_from_file_location("_bootstrap_app_paths", app_paths_file)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+_app_paths = _load_app_paths()
+get_appconfigs_dir = _app_paths.get_appconfigs_dir
+get_log_path = _app_paths.get_log_path
 
 
 _REDACT_PATTERNS = [
@@ -73,8 +90,9 @@ def set_app_log_level(level_input):
         h.setLevel(level)
 
 
-def _load_initial_log_level(log_folder="AppConfigs"):
-    settings_file = os.path.join(log_folder, "app_settings.json")
+def _load_initial_log_level(log_folder=None):
+    target_folder = log_folder if log_folder is not None else get_appconfigs_dir()
+    settings_file = os.path.join(target_folder, "app_settings.json")
     if os.path.exists(settings_file):
         try:
             with open(settings_file, "r", encoding="utf-8") as f:
@@ -86,28 +104,33 @@ def _load_initial_log_level(log_folder="AppConfigs"):
     return "INFO"
 
 
-def setup_logger(log_folder="AppConfigs", log_file="app.log"):
+def setup_logger(log_folder=None, log_file="app.log"):
     """
     Uygulama genelinde kullanılacak merkezi log yapılandırmasını kurar.
     Logs klasörü yoksa oluşturur. Dosyaya (RotatingFileHandler) ve konsola çıktı verir.
     Log dosyası max 5MB, en fazla 3 yedek tutar.
     """
+    if log_folder is None:
+        target_folder = get_appconfigs_dir()
+        log_path = get_log_path()
+    else:
+        target_folder = log_folder
+        log_path = os.path.join(log_folder, log_file)
+
     # Klasör yoksa oluştur
-    if not os.path.exists(log_folder):
+    if not os.path.exists(target_folder):
         try:
-            os.makedirs(log_folder)
+            os.makedirs(target_folder)
         except Exception as e:
             print(f"Log klasörü oluşturulamadı: {e}")
             return logging.getLogger("AppFallbackLogger")
-
-    log_path = os.path.join(log_folder, log_file)
 
     # Logger kök (root) örneğini al
     logger = logging.getLogger("AppLogger")
     
     # Hali hazırda handler varsa tekrar ekleme (çoklanmayı önlemek için)
     if not logger.handlers:
-        initial_log_level_str = _load_initial_log_level(log_folder)
+        initial_log_level_str = _load_initial_log_level(target_folder)
         initial_level = getattr(logging, initial_log_level_str.upper(), logging.INFO)
 
         logger.setLevel(initial_level)

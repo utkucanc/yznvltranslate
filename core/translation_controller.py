@@ -56,8 +56,9 @@ class TranslationController:
         if not current_item:
             QMessageBox.warning(self.win, 'Proje Seçilmedi', 'Lütfen sol listeden bir proje seçin.')
             return
+        from core.app_paths import get_data_root
         project_name = current_item.text()
-        project_path = get_project_dir(os.getcwd(), project_name)
+        project_path = get_project_dir(get_data_root(), project_name)
         config_dir = get_subfolder_path(project_path, 'config')
         config_path = os.path.join(config_dir, 'config.ini')
         if not os.path.exists(config_path):
@@ -158,7 +159,7 @@ class TranslationController:
                         display_model = f"{ep['name']} ({ep['model_id']})"
                         api_key_name = ep['type']
                         break
-            except:
+            except Exception:
                 pass
         if translation_provider != 'llm' and self.worker.terminology_mode == 'off':
             self.win.statusLabel.setText(f'Durum: Çeviri başlatıldı... ({display_model} — klasik yolda terminoloji kapalı)')

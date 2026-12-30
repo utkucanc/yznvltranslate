@@ -54,7 +54,8 @@ def get_limiter() -> RateLimiter:
     """app_settings.json'dan ml_rpm_limit / ml_tpm_limit okur (0 = sınırsız)."""
     rpm, tpm = 5, 0
     try:
-        path = os.path.join(os.getcwd(), 'AppConfigs', 'app_settings.json')
+        from core.app_paths import get_appconfigs_file
+        path = get_appconfigs_file('app_settings.json')
         if os.path.exists(path):
             with open(path, 'r', encoding='utf-8') as f:
                 data = json.load(f)

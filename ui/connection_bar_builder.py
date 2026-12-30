@@ -155,7 +155,8 @@ def _count_api_keys() -> int:
     """API anahtarları sayısını (MCP ve standart APIKeys) döndürür."""
     total = 0
     try:
-        keys_dir = os.path.join(os.getcwd(), 'AppConfigs', 'APIKeys')
+        from core.app_paths import get_appconfigs_file
+        keys_dir = get_appconfigs_file('APIKeys')
         if os.path.exists(keys_dir):
             total += len([f for f in os.listdir(keys_dir) if f.endswith('.txt')])
         mcp_keys_dir = os.path.join(keys_dir, 'MCP')

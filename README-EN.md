@@ -120,6 +120,16 @@ New projects are automatically created under `Project/<ProjectName>/`:
 
 Because API keys are stored in the operating system's credential store (Windows Credential Manager / `keyring`), they are tied to the local user profile on that computer. Project folders only store the `__KEYRING__` placeholder. When you move a project to another computer or restore it from backup, you need to re-enter the API keys in **Project Settings** before starting a translation.
 
+### Data Directory
+
+Application data (`AppConfigs`, `Project`, `app.log`) is stored depending on how the app is run:
+
+- **MSI installer (Windows Program Files):** `%LOCALAPPDATA%\NovelCeviriAraci`
+- **Portable build:** Next to the `.exe` file (identified by the `portable.flag` file)
+- **Running from source:** Current working directory (`os.getcwd()`)
+
+You can also override the data directory using the `NCA_DATA_DIR` environment variable.
+
 ---
 
 ## 📜 Version History (Changelog)

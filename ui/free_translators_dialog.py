@@ -57,7 +57,7 @@ class FreeTranslatorsDialog(QDialog):
         # Üst Bilgi Başlığı
         header_row = QHBoxLayout()
         icon_lbl = QLabel("🌐")
-        icon_lbl.setStyleSheet(f"font-size: 22px; padding: 4px;")
+        icon_lbl.setStyleSheet("font-size: 22px; padding: 4px;")
         header_row.addWidget(icon_lbl)
 
         header_text_box = QVBoxLayout()

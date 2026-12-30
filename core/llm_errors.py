@@ -26,6 +26,10 @@ class DailyQuotaError(RuntimeError):
     """Günlük/aylık kota tükendiğinde (ör. DeepL 456, OpenAI insufficient_quota) fırlatılır."""
 
 
+class LLMEmptyResponseError(Exception):
+    """LLM sağlayıcısı boş veya geçersiz yanıt döndürdüğünde fırlatılır."""
+
+
 def _is_daily_quota_details(exc: Exception) -> bool:
     """Yapısal hata alanlarından günlük/faturalama kotası olup olmadığını kontrol eder."""
     code_attr = getattr(exc, "code", None)
@@ -106,7 +110,7 @@ def classify_llm_error(exc: Exception) -> str:
         if isinstance(exc, (openai.AuthenticationError, openai.PermissionDeniedError)):
             return ERROR_KIMLIK
         if isinstance(exc, openai.RateLimitError):
-            return ERROR_GUNLUK_KOTA if _is_daily_quota_details(exc) else ERROR_GEÇİCİ_LIMIT if False else ERROR_GECICI_LIMIT
+            return ERROR_GUNLUK_KOTA if _is_daily_quota_details(exc) else ERROR_GECICI_LIMIT
         if isinstance(exc, openai.InternalServerError):
             return ERROR_SUNUCU
     except ImportError:

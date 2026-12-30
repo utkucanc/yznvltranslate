@@ -20,7 +20,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QFont
 from ui.dark_theme import BG_PANEL, BG_PANEL2, BORDER, TEXT_MAIN, TEXT_DIM, TEXT_FAINT, ACCENT_BLUE, ACCENT_GREEN, ACCENT_ORANGE, ACCENT_PURPLE, ACCENT_RED, ACCENT_CYAN
 from core.localization import tr
-from core.path_resolver import get_subfolder_path
+from core.path_resolver import get_subfolder_path, get_terminology_path, resolve_project_path
 from logger import app_logger
 
 def _card(title: str=None, extra_widget: QWidget=None, obj: str='card'):
@@ -388,7 +388,7 @@ def _count_terms(win) -> int:
     try:
         if not hasattr(win, 'current_project_path') or not win.current_project_path:
             return 0
-        term_file = os.path.join(win.current_project_path, 'config', 'terminology.json')
+        term_file = get_terminology_path(win.current_project_path)
         if not os.path.exists(term_file):
             return 0
         import json
@@ -440,7 +440,7 @@ def _open_terminology_dialog(win):
         if not project_path and hasattr(win, 'project_list') and win.project_list.currentItem():
             p_name = win.project_list.currentItem().text()
             if p_name:
-                project_path = os.path.join(os.getcwd(), p_name)
+                project_path = resolve_project_path(p_name)
         if not project_path or not os.path.exists(project_path):
             from PySide6.QtWidgets import QMessageBox
             from core.localization import tr
@@ -526,7 +526,7 @@ def _attach_log_handler(win):
         handler.setLevel(app_logger.level)
         app_logger.addHandler(handler)
         win._dashboard_log_handler = handler
-    except Exception as e:
+    except Exception:
         pass
 
 def update_dashboard_stats(win):

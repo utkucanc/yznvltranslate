@@ -121,6 +121,16 @@ Yeni projeler `Project/<ProjeAdı>/` dizini altında otomatik oluşturulur:
 
 API anahtarları işletim sisteminin kimlik bilgisi deposunda (Windows Credential Manager / `keyring`) saklandığı için doğrudan ilgili bilgisayarın kullanıcı profiline bağlıdır. Proje klasörlerinde yalnızca `__KEYRING__` yer tutucusu tutulur. Bir projeyi başka bir bilgisayara taşıdığınızda veya geri yüklediğinizde, çeviriye başlamadan önce **Proje Ayarları**'ndan API anahtarlarını yeniden girmeniz gerekir.
 
+### Veri klasörü
+
+Uygulama verileri (`AppConfigs`, `Project`, `app.log`) çalışma biçimine göre aşağıdaki konumda tutulur:
+
+- **MSI kurulumu (Windows Program Files):** `%LOCALAPPDATA%\NovelCeviriAraci`
+- **Taşınabilir (Portable) sürüm:** `.exe` dosyasının bulunduğu klasör (yanında `portable.flag` dosyası bulunur)
+- **Kaynak koddan çalıştırma:** Güncel çalışma dizini (`os.getcwd()`)
+
+İsteğe bağlı olarak `NCA_DATA_DIR` ortam değişkeni ile özel bir veri klasörü belirtilebilir.
+
 ---
 
 ## 📜 Sürüm Geçmişi (Changelog)

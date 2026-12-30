@@ -16,7 +16,7 @@ from PySide6.QtWidgets import QMenu, QMessageBox, QTableWidget
 from ui.text_editor_dialog import TextEditorDialog
 from ui.file_preview_dialog import FilePreviewDialog
 from core.localization import tr
-from core.path_resolver import get_subfolder_path
+from core.path_resolver import get_subfolder_path, resolve_project_path
 
 
 class FileTableInteractions:
@@ -163,7 +163,7 @@ class FileTableInteractions:
         if not current_item:
             return
         project_name = current_item.text()
-        project_path = os.path.join(os.getcwd(), project_name)
+        project_path = resolve_project_path(project_name)
         translated_item = self.win.file_table.item(row, 2)
         original_item = self.win.file_table.item(row, 1)
         file_to_preview = None
@@ -220,7 +220,6 @@ class FileTableInteractions:
     def _resolve_file_path(self, col, orig, trans, status):
         pp = self.win.current_project_path
         status_merged = tr("file_table.status_merged", "Birleştirildi")
-        status_downloaded = tr("file_table.status_downloaded", "İndirildi")
         is_merged = "Birleştirildi" in status or status_merged in status
         
         if col == 1 or col == 6:
@@ -249,7 +248,6 @@ class FileTableInteractions:
     def _resolve_folder_path(self, col, orig, trans, status):
         pp = self.win.current_project_path
         status_merged = tr("file_table.status_merged", "Birleştirildi")
-        status_downloaded = tr("file_table.status_downloaded", "İndirildi")
         is_merged = "Birleştirildi" in status or status_merged in status
         
         if col == 1 or col == 6:

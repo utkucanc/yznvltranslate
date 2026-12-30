@@ -11,6 +11,7 @@ import os
 import shutil
 from PySide6.QtWidgets import QMessageBox, QFileDialog
 from core.localization import tr
+from core.path_resolver import get_subfolder_path, resolve_project_path
 
 
 def build_menu_bar(main_window):
@@ -94,7 +95,7 @@ def _run_json_output(win):
         return
         
     project_name = current_item.text()
-    project_path = os.path.join(os.getcwd(), project_name)
+    project_path = resolve_project_path(project_name)
 
     selected_files = []
     # QTableWidget üzerinden işaretli satırların 'Çevrilen Dosya' kolonunu(Index 2) alın
@@ -103,7 +104,7 @@ def _run_json_output(win):
         if checkbox_item and checkbox_item.checkState() == Qt.CheckState.Checked:
             translated_file_name = win.file_table.item(row, 2).text()
             if translated_file_name and translated_file_name != "Yok":
-                file_path = os.path.join(project_path, 'trslt', translated_file_name)
+                file_path = os.path.join(get_subfolder_path(project_path, 'translate'), translated_file_name)
                 if os.path.exists(file_path):
                     selected_files.append(file_path)
 

@@ -132,7 +132,7 @@ def test_paragraph_path_inject_vs_prompt_block(monkeypatch, tmp_path):
         )
         fake_p = MagicMock()
         fake_p.ep_id = "ep"
-        fake_p.generate.side_effect = lambda p, **_kw: sent.append(p) or "Birinci.\n\n===PARAGRAPH_BREAK===\n\nİkinci."
+        fake_p.generate.side_effect = lambda p, sent=sent, **_kw: sent.append(p) or "Birinci.\n\n===PARAGRAPH_BREAK===\n\nİkinci."
         w.provider = fake_p
         w._init_cache_and_terminology()
 
@@ -169,7 +169,7 @@ def test_batch_path_inject_vs_prompt_block(tmp_path):
         )
         fake_p = MagicMock()
         fake_p.ep_id = "ep"
-        fake_p.generate.side_effect = lambda p, **_kw: sent.append(p) or (
+        fake_p.generate.side_effect = lambda p, sent=sent, **_kw: sent.append(p) or (
             "===CHAPTER_START===\nBirinci.\n===CHAPTER_END===\n"
             "===CHAPTER_START===\nİkinci.\n===CHAPTER_END==="
         )

@@ -8,7 +8,8 @@ QThread tabanlı StartupWorker sınıfı:
 """
 from core.localization import tr_log
 from PySide6 import QtWidgets
-from core.path_resolver import get_project_dir
+from core.app_paths import get_data_root
+from core.path_resolver import get_config_path, get_project_dir
 from logger import app_logger
 from core.project_manager import ProjectManager
 import os
@@ -24,7 +25,7 @@ class StartupWorker(QThread):
 
     def __init__(self, base_dir: str=None, parent=None):
         super().__init__(parent)
-        self.base_dir = base_dir or os.getcwd()
+        self.base_dir = base_dir or get_data_root()
 
     def run(self):
         startup_data = {}
@@ -63,14 +64,14 @@ class StartupWorker(QThread):
         try:
             from core.database_manager import DatabaseManager
             from core.file_list_manager import FileListManager
-            projects = ProjectManager(os.getcwd()).list_projects()
+            projects = ProjectManager(self.base_dir).list_projects()
             if not projects:
                 app_logger.debug(tr_log('core.startup_worker', 85, 'Presync: Proje bulunamadı, atlanıyor.'))
                 return
             migrated = 0
             for project_name in projects:
                 try:
-                    project_path = get_project_dir(os.getcwd(), project_name)
+                    project_path = get_project_dir(self.base_dir, project_name)
                     db_manager = DatabaseManager(project_path)
                     if not db_manager.db_exists():
                         self.progress.emit(f"'{project_name}' için veritabanı oluşturuluyor...")
@@ -102,7 +103,7 @@ class StartupWorker(QThread):
                 p_path = os.path.join(self.base_dir, p)
                 if os.path.isdir(p_path) and (not p.startswith('.')) and (p not in ('Project', 'AppConfigs', 'core', 'ui', 'build', 'dist', '__pycache__')):
                     config_file = os.path.join(p_path, 'config.ini')
-                    old_config = os.path.join(p_path, 'config', 'config.ini')
+                    old_config = get_config_path(p_path)
                     if os.path.exists(config_file) or os.path.exists(old_config):
                         if p not in projects:
                             projects.append(p)

@@ -20,9 +20,9 @@ logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(
 logger = logging.getLogger('MLExtractor')
 try:
     from core.llm_provider import create_provider_from_config
-except ImportError as e:
+except ImportError:
     logger.error(tr_log('core.workers.ml_terminology_extractor', 27, 'llm_provider.py bulunamadı. Lütfen aracın yznvltranslate-main klasöründe olduğundan emin olun.'))
-    raise e
+    raise
 
 def _get_extract_prompt() -> str:
     """
@@ -31,7 +31,8 @@ def _get_extract_prompt() -> str:
     """
     try:
         import json as _json
-        _settings_file = os.path.join(os.getcwd(), 'AppConfigs', 'app_settings.json')
+        from core.app_paths import get_appconfigs_file
+        _settings_file = get_appconfigs_file('app_settings.json')
         if os.path.exists(_settings_file):
             with open(_settings_file, 'r', encoding='utf-8') as _f:
                 _data = _json.load(_f)

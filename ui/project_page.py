@@ -22,8 +22,9 @@ from ui.dark_theme import (
     ACCENT_RED, ACCENT_CYAN
 )
 from core.localization import tr
+from core.app_paths import get_appconfigs_file, get_data_root
 from core.path_resolver import (
-    get_subfolder_path, get_project_dir,
+    get_subfolder_path, get_project_dir, get_config_path, resolve_project_path,
     is_old_project_structure, migrate_project_structure
 )
 
@@ -31,7 +32,7 @@ from core.path_resolver import (
 # Yardımcılar
 # ------------------------------------------------------------------
 def __init__(self):
-    self._basedir = os.getcwd()
+    self._basedir = get_data_root()
 
 def _badge(text: str, color: str) -> QLabel:
     lbl = QLabel(text)
@@ -220,7 +221,7 @@ def _populate_project_details(win, frame: QFrame, project_name: str = None):
     head_row.addStretch()
     if project_name:
         edit_btn = QPushButton("⚙")
-        edit_btn.setStyleSheet(f"font-size:25px")
+        edit_btn.setStyleSheet("font-size:25px")
             
         edit_btn.setObjectName("iconBtn")
         edit_btn.setToolTip(tr("project_page_extra.tooltip_project_settings", "Proje Ayarları"))
@@ -253,7 +254,7 @@ def _populate_project_details(win, frame: QFrame, project_name: str = None):
     outer.addWidget(path_lbl)
 
     # Eski dosya yapısı kontrolü ve aktarma butonu
-    base_dir = os.getcwd()
+    base_dir = get_data_root()
     if is_old_project_structure(base_dir, project_name):
         warn_box = QFrame()
         warn_box.setStyleSheet(
@@ -280,7 +281,7 @@ def _populate_project_details(win, frame: QFrame, project_name: str = None):
         from PySide6.QtWidgets import QMessageBox
 
         def _on_migrate(p_name=project_name):
-            ok, msg = migrate_project_structure(os.getcwd(), p_name)
+            ok, msg = migrate_project_structure(get_data_root(), p_name)
             if ok:
                 QMessageBox.information(
                     win,
@@ -311,7 +312,7 @@ def _populate_project_details(win, frame: QFrame, project_name: str = None):
     outer.addWidget(sep)
 
     # Proje Boyutu Satırı
-    base = os.getcwd()
+    base = get_data_root()
     p_path = get_project_dir(base,project_name)
     p_size = _format_size(_get_folder_size(p_path)) if os.path.exists(p_path) else "—"
     size_row = QHBoxLayout()
@@ -441,14 +442,16 @@ def _count_projects():
     """Toplam, aktif ve tamamlanan proje sayılarını döndürür."""
     total = active = done = 0
     try:
-        base = os.getcwd()
-        for name in os.listdir(base):
-            cfg = os.path.join(base, name, "config", "config.ini")
-            if os.path.isdir(os.path.join(base, name)) and os.path.exists(cfg):
+        from core.project_manager import ProjectManager
+        base = get_data_root()
+        for name in ProjectManager(base).list_projects():
+            project_path = resolve_project_path(name, base)
+            cfg = get_config_path(project_path)
+            if os.path.isdir(project_path) and os.path.exists(cfg):
                 total += 1
                 # Tamamlanma kontrolü
-                trslt = get_subfolder_path(name, "translate")
-                dwnld = get_subfolder_path(name, "download")
+                trslt = get_subfolder_path(project_path, "translate")
+                dwnld = get_subfolder_path(project_path, "download")
                 t = len([f for f in os.listdir(trslt) if f.endswith(".txt")]) if os.path.exists(trslt) else 0
                 d = len([f for f in os.listdir(dwnld) if f.endswith(".txt")]) if os.path.exists(dwnld) else 0
                 if d > 0 and t >= d:
@@ -464,10 +467,10 @@ def _read_project_meta(project_name: str) -> dict:
     """Proje config.ini'sini okuyarak meta sözlüğü döndürür."""
     result = {}
     try:
-        base = os.getcwd()
-        project_path = get_project_dir(base,project_name)
+        base = get_data_root()
+        project_path = resolve_project_path(project_name, base)
         result["_path"] = project_path
-        cfg_path = os.path.join(project_path, "config", "config.ini")
+        cfg_path = get_config_path(project_path)
         if not os.path.exists(cfg_path):
             return result
         cfg = configparser.ConfigParser()
@@ -488,7 +491,7 @@ def _read_project_meta(project_name: str) -> dict:
 
 
 def _read_global_model() -> str:
-    cfg_path = os.path.join(os.getcwd(), "AppConfigs", "GVersion.ini")
+    cfg_path = get_appconfigs_file("GVersion.ini")
     cfg = configparser.ConfigParser()
     if os.path.exists(cfg_path):
         cfg.read(cfg_path)
@@ -499,7 +502,7 @@ def _read_global_model() -> str:
 def _count_project_files(project_name: str):
     """(total_dwnld, done_trslt) dosya sayılarını veritabanından çeker."""
     try:
-        base = os.getcwd()
+        base = get_data_root()
         project_path = get_project_dir(base, project_name)
         from core.database_manager import DatabaseManager
         db_mgr = DatabaseManager(project_path)
@@ -580,7 +583,7 @@ def update_project_list_widgets(win):
         if not item:
             continue
         project_name = item.text()
-        base = os.getcwd()
+        base = get_data_root()
         project_path = get_project_dir(base,project_name)
         size_bytes = _get_folder_size(project_path)
         size_str = _format_size(size_bytes)
@@ -685,7 +688,7 @@ def _show_project_context_menu(win, pos):
         return
     win.project_list.setCurrentItem(item)
     project_name = item.text()
-    base = os.getcwd()
+    base = get_data_root()
     project_path = get_project_dir(base,project_name)
 
     from PySide6.QtWidgets import QMenu

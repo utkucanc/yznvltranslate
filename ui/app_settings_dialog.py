@@ -17,7 +17,8 @@ from PySide6.QtGui import QFont, QIcon
 from PySide6.QtCore import Qt, Signal
 from logger import app_logger
 from core.localization import tr
-APP_SETTINGS_FILE = os.path.join(os.getcwd(), 'AppConfigs', 'app_settings.json')
+from core.app_paths import get_appconfigs_file, get_resource_path
+APP_SETTINGS_FILE = get_appconfigs_file('app_settings.json')
 DEFAULT_SETTINGS = {'theme': 'dark', 'ml_max_tokens': 450000, 'log_level': 'INFO', 'notifications_enabled': True, 'promt_generator_max_tokens': 40000, 'language': 'tr', 'translation_providers': ['google', 'yandex'], 'split_separator': '## Bölüm - {num} ##', 'export_separator': '\n\n---BÖLÜM BAŞLANGICI---\n\n', 'prompt_gen_prompt_override': '', 'ml_extractor_prompt_override': '', 'langdetect_source_lang': 'ko', 'langdetect_target_lang': 'tr', 'min_line_count': 15}
 THEMES = {'dark': 'Karanlık Mod (Material Teal)', 'dark_blue': 'Karanlık Mod (Material Blue)', 'dark_purple': 'Karanlık Mod (Material Purple)', 'dark_amber': 'Karanlık Mod (Material Amber)', 'light': 'Aydınlık Mod', 'system': 'Sistem Varsayılanı'}
 MATERIAL_THEME_MAP = {'dark': 'dark_teal.xml', 'dark_blue': 'dark_blue.xml', 'dark_purple': 'dark_purple.xml', 'dark_amber': 'dark_amber.xml', 'light': 'light_blue.xml'}
@@ -66,7 +67,7 @@ def apply_theme(app, theme_name: str, force: bool=False):
         _CURRENT_APPLIED_THEME = 'system'
         app_logger.info(tr_log('ui.app_settings_dialog', 116, f'Tema: Sistem varsayılanı uygulandı. (Süre: {(time.perf_counter() - t0) * 1000:.1f}ms)'))
         return
-    custom_json_file = os.path.join(os.getcwd(), 'AppConfigs', 'themes', f'{theme_name}.json')
+    custom_json_file = get_resource_path('AppConfigs', 'themes', f'{theme_name}.json')
     if os.path.exists(custom_json_file) and theme_name not in ('dark', 'light'):
         try:
             from core.theme_engine import load_theme_tokens, tokens_to_qss
@@ -92,7 +93,7 @@ def apply_theme(app, theme_name: str, force: bool=False):
         except Exception as e:
             app_logger.error(tr_log('ui.app_settings_dialog', 156, f'qt-material uygulanamadı: {e}'))
     override_name = theme_name if theme_name in ('dark', 'light') else 'dark' if theme_name.startswith('dark') else 'light'
-    theme_file = os.path.join(os.getcwd(), 'AppConfigs', 'themes', f'{override_name}.qss')
+    theme_file = get_resource_path('AppConfigs', 'themes', f'{override_name}.qss')
     if os.path.exists(theme_file):
         try:
             with open(theme_file, 'r', encoding='utf-8') as f:
@@ -309,7 +310,7 @@ class AppSettingsDialog(QDialog):
 
     def _refresh_lang_combo(self):
         """locales klasöründeki dil dosyalarını tarayarak combo'yu günceller."""
-        locales_dir = os.path.join(os.getcwd(), 'AppConfigs', 'locales')
+        locales_dir = get_resource_path('AppConfigs', 'locales')
         available_languages = {}
         if os.path.exists(locales_dir):
             for file in os.listdir(locales_dir):
@@ -337,7 +338,7 @@ class AppSettingsDialog(QDialog):
     def _get_default_prompt_gen(self, lang_code=None) -> str:
         if not lang_code:
             lang_code = self.lang_combo.currentData() if hasattr(self, 'lang_combo') and self.lang_combo.currentData() else self.settings.get('language', 'tr')
-        locale_file = os.path.join(os.getcwd(), 'AppConfigs', 'locales', f'{lang_code}.json')
+        locale_file = get_resource_path('AppConfigs', 'locales', f'{lang_code}.json')
         if os.path.exists(locale_file):
             try:
                 with open(locale_file, 'r', encoding='utf-8') as f:
@@ -352,7 +353,7 @@ class AppSettingsDialog(QDialog):
     def _get_default_ml_extractor(self, lang_code=None) -> str:
         if not lang_code:
             lang_code = self.lang_combo.currentData() if hasattr(self, 'lang_combo') and self.lang_combo.currentData() else self.settings.get('language', 'tr')
-        locale_file = os.path.join(os.getcwd(), 'AppConfigs', 'locales', f'{lang_code}.json')
+        locale_file = get_resource_path('AppConfigs', 'locales', f'{lang_code}.json')
         if os.path.exists(locale_file):
             try:
                 with open(locale_file, 'r', encoding='utf-8') as f:

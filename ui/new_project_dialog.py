@@ -9,7 +9,6 @@ new_project_dialog.py — Yeni Proje Oluştur diyaloğu (v2).
 
 """
 from core.localization import tr_log
-from PySide6.QtWidgets import QFormLayout
 import sys
 import os
 import configparser
@@ -37,8 +36,8 @@ except ImportError:
 from ui.dark_theme import BG_APP, BG_PANEL, BG_PANEL2, BORDER, TEXT_MAIN, TEXT_DIM, TEXT_FAINT, ACCENT_BLUE, ACCENT_GREEN, ACCENT_ORANGE, ACCENT_PURPLE
 
 def get_config_path(subfolder: str) -> str:
-    base_path = os.getcwd()
-    path = os.path.join(base_path, 'AppConfigs', subfolder)
+    from core.app_paths import get_appconfigs_file
+    path = get_appconfigs_file(subfolder)
     if not os.path.exists(path):
         os.makedirs(path)
     return path

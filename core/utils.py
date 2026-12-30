@@ -32,7 +32,7 @@ def atomic_open(path, mode: str = "w", encoding: str = "utf-8"):
     if "b" not in mode:
         open_kwargs["encoding"] = encoding
 
-    f = open(tmp_path, mode, **open_kwargs)
+    f = open(tmp_path, mode, **open_kwargs)  # noqa: SIM115  # Windows'ta os.replace öncesi açıkça flush/fsync/close gerekir; except BaseException ile kapanma ve temizlik garantilidir.
     try:
         yield f
         f.flush()
