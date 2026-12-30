@@ -1,7 +1,7 @@
-import time
-from logger import app_logger
-import unicodedata
 import re
+import time
+
+
 class TextUtils:
     @staticmethod
     # ---------------------- Paragraf Bazlı API ----------------------

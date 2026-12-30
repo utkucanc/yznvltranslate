@@ -1,6 +1,9 @@
 import os
+
 import pytest
+
 from core.database_manager import DatabaseManager
+
 
 @pytest.mark.unit
 def test_database_manager_init(sample_project_dir):

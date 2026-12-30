@@ -7,12 +7,28 @@ Gerçek veriye bağlantılar:
   - API key sayısı: AppConfigs/APIKeys/MCP/ ve AppConfigs/APIKeys/
   - Key rotasyonu durumu: aktif endpoint'in use_key_rotation değeri
 """
-from core.localization import tr_log
 import os
-from PySide6.QtWidgets import QFrame, QHBoxLayout, QVBoxLayout, QLabel, QPushButton, QWidget
+
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QFont
-from ui.dark_theme import BG_PANEL, BG_PANEL2, BORDER, TEXT_MAIN, TEXT_DIM, TEXT_FAINT, ACCENT_BLUE, ACCENT_GREEN, ACCENT_ORANGE, ACCENT_RED, ACCENT_GRAY, FONT_FAMILY
+from PySide6.QtWidgets import (
+    QFrame,
+    QHBoxLayout,
+    QLabel,
+    QPushButton,
+    QVBoxLayout,
+    QWidget,
+)
+
+from core.localization import tr_log
+from ui.dark_theme import (
+    ACCENT_GREEN,
+    ACCENT_ORANGE,
+    ACCENT_RED,
+    BORDER,
+    TEXT_FAINT,
+    TEXT_MAIN,
+)
+
 
 def _labeled(label_text: str, widget: QWidget) -> QWidget:
     """Etiket + widget'ı dikey olarak saran yardımcı."""
@@ -162,8 +178,9 @@ def _count_api_keys() -> int:
         mcp_keys_dir = os.path.join(keys_dir, 'MCP')
         if os.path.exists(mcp_keys_dir):
             total += len([f for f in os.listdir(mcp_keys_dir) if f.endswith('.txt')])
-    except Exception:
-        pass
+    except Exception as e:
+        from logger import app_logger
+        app_logger.debug(f'API anahtar sayısı hesaplanamadı: {type(e).__name__}')
     return total
 
 def _get_active_rotation_and_model(win=None) -> tuple[bool, str]:
@@ -175,8 +192,9 @@ def _get_active_rotation_and_model(win=None) -> tuple[bool, str]:
             rot = ep.get('use_key_rotation', True)
             model = ep.get('model_id') or 'gemini-2.5-flash'
             return (rot, model)
-    except Exception:
-        pass
+    except Exception as e:
+        from logger import app_logger
+        app_logger.debug(f'Aktif endpoint bilgisi okunamadı: {type(e).__name__}')
     fallback_model = 'gemini-2.5-flash'
     if win and hasattr(win, 'get_gemini_model_version'):
         fallback_model = win.get_gemini_model_version()

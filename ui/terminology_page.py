@@ -10,24 +10,43 @@ Görsel layout korunarak tam iş mantığı eklenmiştir:
 - Terim ekleme, silme, onaylama (ambiguous toggle), içe/dışa aktarma, temizleme
 """
 
-import os
 import configparser
-from PySide6.QtWidgets import (
-    QWidget, QScrollArea, QVBoxLayout, QHBoxLayout, QGridLayout,
-    QLabel, QPushButton, QLineEdit, QFrame, QComboBox, QCheckBox,
-    QTableWidget, QTableWidgetItem, QHeaderView, QAbstractItemView,
-    QSizePolicy, QTextEdit, QMessageBox, QInputDialog, QFileDialog, QDialog
-)
-from PySide6.QtCore import Qt, QTimer
+import os
 
-from ui.dark_theme import (
-    BG_PANEL, BG_PANEL2, BORDER, TEXT_MAIN, TEXT_DIM, TEXT_FAINT,
-    ACCENT_BLUE, ACCENT_GREEN, ACCENT_ORANGE, ACCENT_PURPLE,
-    ACCENT_RED, ACCENT_CYAN
+from PySide6.QtCore import Qt, QTimer
+from PySide6.QtWidgets import (
+    QAbstractItemView,
+    QComboBox,
+    QDialog,
+    QFileDialog,
+    QFrame,
+    QHBoxLayout,
+    QHeaderView,
+    QInputDialog,
+    QLabel,
+    QLineEdit,
+    QMessageBox,
+    QPushButton,
+    QScrollArea,
+    QTableWidget,
+    QTableWidgetItem,
+    QVBoxLayout,
+    QWidget,
 )
+
 from core.localization import tr
 from core.path_resolver import get_project_dir, get_subfolder_path
 from terminology.terminology_manager import TerminologyManager
+from ui.dark_theme import (
+    ACCENT_BLUE,
+    ACCENT_GREEN,
+    ACCENT_ORANGE,
+    ACCENT_RED,
+    BORDER,
+    TEXT_DIM,
+    TEXT_FAINT,
+    TEXT_MAIN,
+)
 
 
 def _badge(text: str, color: str) -> QLabel:
@@ -185,7 +204,7 @@ def _on_retry_auto_extract(win):
         QMessageBox.warning(win, tr("main_window.msg_structure_error_title", "Hata"), str(e))
 
 
-def _mini_stat_widget(title: str, value: str, sub: str = "", color: str = None) -> QFrame:
+def _mini_stat_widget(title: str, value: str, sub: str = "", color: str | None = None) -> QFrame:
     f = QFrame()
     f.setObjectName("statCard")
     lay = QVBoxLayout(f)
@@ -457,8 +476,9 @@ def refresh_terminology_page(win):
                 end = cfg.get("TerminologyOp", "last_end_chapter", fallback="—")
                 win.term_last_start_lbl.setText(str(start))
                 win.term_last_end_lbl.setText(str(end))
-            except Exception:
-                pass
+            except Exception as e:
+                from logger import app_logger
+                app_logger.debug(f'Terminoloji son işlem etiketi okunamadı: {type(e).__name__}')
         else:
             win.term_last_start_lbl.setText("0")
             win.term_last_end_lbl.setText("-")

@@ -1,14 +1,14 @@
-from core.localization import tr_log
+import argparse
+import json
+import logging
 import os
 import re
-import json
-import argparse
-import logging
 import threading
 import time
+
+from core.localization import tr, tr_log
 from core.workers.rate_limiter import get_limiter
-from collections import defaultdict, Counter
-from core.localization import tr
+
 _terminology_save_lock = threading.Lock()
 try:
     from core.workers.token_counter import get_local_token_count_approx
@@ -31,6 +31,7 @@ def _get_extract_prompt() -> str:
     """
     try:
         import json as _json
+
         from core.app_paths import get_appconfigs_file
         _settings_file = get_appconfigs_file('app_settings.json')
         if os.path.exists(_settings_file):
@@ -39,11 +40,13 @@ def _get_extract_prompt() -> str:
             override = _data.get('ml_extractor_prompt_override', '').strip()
             if override:
                 return override
-    except Exception:
-        pass
+    except Exception as e:
+        from logger import app_logger
+        app_logger.debug(f'ML terminoloji prompt ayarı okunamadı: {type(e).__name__}')
     return tr('ml_terminology_extractor.promt_part1', '') + '{source_text}' + tr('ml_terminology_extractor.promt_part2', '')
 EXTRACT_PROMPT_V2 = tr('ml_terminology_extractor.promt_part1', '') + '{source_text}' + tr('ml_terminology_extractor.promt_part2', '')
 from core.path_resolver import get_subfolder_path
+
 
 class MLTerminologyExtractor:
     """

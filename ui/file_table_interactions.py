@@ -7,16 +7,17 @@ Sorumluluklar:
 """
 
 import os
-import sys
 import subprocess
+import sys
+
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import QMenu, QMessageBox, QTableWidget
 
-from ui.text_editor_dialog import TextEditorDialog
-from ui.file_preview_dialog import FilePreviewDialog
 from core.localization import tr
 from core.path_resolver import get_subfolder_path, resolve_project_path
+from ui.file_preview_dialog import FilePreviewDialog
+from ui.text_editor_dialog import TextEditorDialog
 
 
 class FileTableInteractions:
@@ -329,7 +330,7 @@ class FileTableInteractions:
         count, preview = format_deletion_preview(paths)
         if not preview:
             fallback_name = entry.get("original_file_name") or entry.get("translated_file_name") or entry.get("sort_key", "")
-            preview = "• {name}".format(name=fallback_name)
+            preview = f"• {fallback_name}"
             count = 1 if fallback_name else 0
 
         if target == "original":
@@ -398,7 +399,11 @@ class FileTableInteractions:
 
     def _update_db_after_deletion(self, db_mgr, entry: dict, target: str):
         """Silme sonrası veritabanı kaydını günceller veya kaldırır."""
-        from core.file_deletion import has_original_file, has_translated_file, is_merged_entry
+        from core.file_deletion import (
+            has_original_file,
+            has_translated_file,
+            is_merged_entry,
+        )
 
         sort_key = entry.get("sort_key", "")
         if not sort_key:

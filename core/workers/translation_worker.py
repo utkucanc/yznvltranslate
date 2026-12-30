@@ -1,15 +1,19 @@
+import json
+import os
+import re
+import time
+
+from PySide6.QtCore import QObject, Signal
+
 from core.localization import tr, tr_log
 from core.utils import atomic_write_json, atomic_write_text, cleanup_stale_atomic_tmp
 from core.workers.text_utils import TextUtils
-import os
-import re
-from PySide6.QtCore import QObject, Signal
-import json
-import time
 from logger import app_logger
+
 KOREAN_PATTERN = re.compile('[\\uac00-\\ud7a3\\u1100-\\u11ff\\u3130-\\u318f]')
 CHINESE_PATTERN = re.compile('[\\u4e00-\\u9fff]')
 from core.workers.translation_quality_checker import TranslationQualityChecker
+
 
 class TranslationWorker(QObject):
     """
@@ -249,7 +253,7 @@ class TranslationWorker(QObject):
                         translated_chunks.append(result)
                         success = True
                         break
-                    elif result is None and (not any((c.isalnum() for c in chunk))):
+                    elif result is None and (not any(c.isalnum() for c in chunk)):
                         translated_chunks.append(chunk)
                         success = True
                         break
@@ -285,7 +289,7 @@ class TranslationWorker(QObject):
         Yalnızca API anahtarı mevcut olan endpoint'ler listeye alınır.
         """
         try:
-            from core.llm_provider import load_endpoints, KeyPool
+            from core.llm_provider import KeyPool, load_endpoints
             data = load_endpoints()
             all_eps = data.get('endpoints', [])
             current_ep_id = getattr(self.provider, 'ep_id', None) if self.provider else None
@@ -295,7 +299,7 @@ class TranslationWorker(QObject):
                     ordered.insert(0, ep)
                 else:
                     ordered.append(ep)
-            if self.api_key and (not any((ep.get('id') == 'legacy_gemini' for ep in ordered))):
+            if self.api_key and (not any(ep.get('id') == 'legacy_gemini' for ep in ordered)):
                 ordered.append({'id': 'legacy_gemini', 'name': 'Proje API Anahtarı (Gemini)', 'type': 'gemini', 'model_id': self.model_version, 'base_url': None, 'use_key_rotation': False, 'headers': {}})
             valid = []
             for ep in ordered:
@@ -738,8 +742,8 @@ class TranslationWorker(QObject):
                 try:
                     with self.data_lock:
                         self._cache.remove(content_text, self.model_version)
-                except Exception:
-                    pass
+                except Exception as e:
+                    app_logger.warning(tr_log('core.workers.translation_worker', 745, f'Bozuk cache kaydı silinemedi ({file_name}): {type(e).__name__}'))
             else:
                 with self.data_lock:
                     self.cache_hit_count += 1

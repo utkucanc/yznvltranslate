@@ -9,15 +9,32 @@ AppSettingsDialog — Uygulama geneli ayarlar penceresi.
   - Log seviyesi seçimi
   - Ayarlar AppConfigs/app_settings.json içinde saklanır
 """
-from core.localization import tr_log
-import os
 import json
-from PySide6.QtWidgets import QDialog, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QComboBox, QSpinBox, QGroupBox, QFormLayout, QLineEdit, QListWidget, QListWidgetItem, QFileDialog, QMessageBox, QTabWidget, QWidget, QFrame, QInputDialog, QTextEdit
-from PySide6.QtGui import QFont, QIcon
+import os
+
 from PySide6.QtCore import Qt, Signal
-from logger import app_logger
-from core.localization import tr
+from PySide6.QtGui import QFont
+from PySide6.QtWidgets import (
+    QComboBox,
+    QDialog,
+    QFormLayout,
+    QHBoxLayout,
+    QInputDialog,
+    QLabel,
+    QLineEdit,
+    QMessageBox,
+    QPushButton,
+    QSpinBox,
+    QTabWidget,
+    QTextEdit,
+    QVBoxLayout,
+    QWidget,
+)
+
 from core.app_paths import get_appconfigs_file, get_resource_path
+from core.localization import tr, tr_log
+from logger import app_logger
+
 APP_SETTINGS_FILE = get_appconfigs_file('app_settings.json')
 DEFAULT_SETTINGS = {'theme': 'dark', 'ml_max_tokens': 450000, 'log_level': 'INFO', 'notifications_enabled': True, 'promt_generator_max_tokens': 40000, 'language': 'tr', 'translation_providers': ['google', 'yandex'], 'split_separator': '## Bölüm - {num} ##', 'export_separator': '\n\n---BÖLÜM BAŞLANGICI---\n\n', 'prompt_gen_prompt_override': '', 'ml_extractor_prompt_override': '', 'langdetect_source_lang': 'ko', 'langdetect_target_lang': 'tr', 'min_line_count': 15}
 THEMES = {'dark': 'Karanlık Mod (Material Teal)', 'dark_blue': 'Karanlık Mod (Material Blue)', 'dark_purple': 'Karanlık Mod (Material Purple)', 'dark_amber': 'Karanlık Mod (Material Amber)', 'light': 'Aydınlık Mod', 'system': 'Sistem Varsayılanı'}
@@ -346,8 +363,9 @@ class AppSettingsDialog(QDialog):
                 val = data.get('promt_generator', {}).get('promt', '')
                 if val:
                     return val
-            except Exception:
-                pass
+            except Exception as e:
+                from logger import app_logger
+                app_logger.debug(f'Locale varsayılan prompt okunamadı: {type(e).__name__}')
         return tr('promt_generator.promt', '')
 
     def _get_default_ml_extractor(self, lang_code=None) -> str:
@@ -362,8 +380,9 @@ class AppSettingsDialog(QDialog):
                 p2 = data.get('ml_terminology_extractor', {}).get('promt_part2', '')
                 if p1 or p2:
                     return f'{p1}{{source_text}}{p2}'
-            except Exception:
-                pass
+            except Exception as e:
+                from logger import app_logger
+                app_logger.debug(f'Locale ML terminoloji promptu okunamadı: {type(e).__name__}')
         return tr('ml_terminology_extractor.promt_part1', '') + '{source_text}' + tr('ml_terminology_extractor.promt_part2', '')
 
     def _on_lang_changed(self):
@@ -398,7 +417,11 @@ class AppSettingsDialog(QDialog):
 
     def _save_theme_as(self):
         """Aktif temayı farklı isimle özel tema olarak kaydeder."""
-        from core.theme_engine import load_theme_tokens, save_custom_theme, BUILTIN_THEMES
+        from core.theme_engine import (
+            BUILTIN_THEMES,
+            load_theme_tokens,
+            save_custom_theme,
+        )
         current = self.settings.get('theme', 'dark')
         (name, ok) = QInputDialog.getText(self, 'Temayı Farklı Kaydet', 'Yeni tema adı (boşluksuz, İngilizce):', text=f'{current}_kopya')
         if not ok or not name.strip():

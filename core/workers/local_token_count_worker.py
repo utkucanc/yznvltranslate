@@ -3,11 +3,14 @@ LocalTokenCountWorker — API gerektirmeden yerel token sayımı yapan worker.
 
 GPT-2 tokenizer (transformers) veya karakter tabanlı yaklaşık hesap kullanır.
 """
-from core.localization import tr_log
 import os
+
 from PySide6.QtCore import QThread, Signal
+
+from core.localization import tr_log
 from core.workers.token_counter import get_local_token_count_approx
 from logger import app_logger
+
 
 class LocalTokenCountWorker(QThread):
     """Seçili dosyaları yerel olarak (API'sız) sayar."""

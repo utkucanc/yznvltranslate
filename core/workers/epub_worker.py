@@ -1,9 +1,12 @@
-from core.localization import tr_log
-import os
 import datetime
+import os
+
 from PySide6.QtCore import QObject, Signal
+
 from core.epub_builder import EpubBuilder
+from core.localization import tr_log
 from logger import app_logger
+
 
 class EpubWorker(QObject):
     """

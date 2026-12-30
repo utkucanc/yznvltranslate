@@ -2,20 +2,32 @@
 Bölüm Düzenleyici — Metin dosyalarını düzenleme, istatistik gösterme
 ve tekli bölüm çevirisi yapma imkanı sunar.
 """
-from core.localization import tr_log
 import os
-from PySide6.QtWidgets import QDialog, QVBoxLayout, QHBoxLayout, QTextEdit, QLabel, QPushButton, QMessageBox, QGroupBox, QComboBox, QStatusBar, QWidget, QFrame, QSizePolicy
-from PySide6.QtGui import QFont, QShortcut, QKeySequence
-from PySide6.QtCore import Qt, QThread, Signal, QObject
+
+from PySide6.QtCore import QObject, QThread, Signal
+from PySide6.QtGui import QFont, QKeySequence, QShortcut
+from PySide6.QtWidgets import (
+    QDialog,
+    QFrame,
+    QHBoxLayout,
+    QLabel,
+    QMessageBox,
+    QPushButton,
+    QSizePolicy,
+    QTextEdit,
+    QVBoxLayout,
+)
+
+from core.localization import tr, tr_log
 from logger import app_logger
-from core.localization import tr
+
 
 class RetranslateWorker(QObject):
     """Tek bölüm tekrar çeviri işlemi için arka plan worker'."""
     finished = Signal(str)
     error = Signal(str)
 
-    def __init__(self, project_path: str, original_path: str, startpromt: str, api_key: str, endpoint_id: str=None):
+    def __init__(self, project_path: str, original_path: str, startpromt: str, api_key: str, endpoint_id: str | None=None):
         super().__init__()
         self.project_path = project_path
         self.original_path = original_path
@@ -54,7 +66,7 @@ class RetranslateWorker(QObject):
 class TextEditorDialog(QDialog):
     """Metin dosyası düzenleyici diyalogu."""
 
-    def __init__(self, file_path: str, parent=None, project_path: str=None):
+    def __init__(self, file_path: str, parent=None, project_path: str | None=None):
         super().__init__(parent)
         self.file_path = file_path
         self.project_path = project_path
@@ -186,7 +198,10 @@ class TextEditorDialog(QDialog):
             QMessageBox.warning(self, tr('text_editor.msg_no_original_title', 'Orijinal Dosya Yok'), tr('text_editor.msg_no_original_body', 'Orijinal dosya bulunamadı:\n{}').format(original_path))
             return
         try:
-            from core.retranslate_helper import check_retranslation_ready, prepare_retranslation
+            from core.retranslate_helper import (
+                check_retranslation_ready,
+                prepare_retranslation,
+            )
             provider_kind, startpromt, api_key, endpoint_id = prepare_retranslation(self.project_path)
             ready, reason = check_retranslation_ready(provider_kind, api_key, endpoint_id)
             if not ready:

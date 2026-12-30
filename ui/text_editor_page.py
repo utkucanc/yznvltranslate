@@ -10,18 +10,45 @@ Görsel layout ve çift panelli tasarım korunarak tam iş mantığı eklenmişt
 - Canlı karakter/kelime/satır sayısı hesaplama
 - Terminology Hints bölümünde o metinde geçen terimleri TerminologyManager'dan çekip listeleme
 """
-from core.localization import tr_log
-from logger import app_logger
 import os
-import configparser
-from PySide6.QtWidgets import QWidget, QScrollArea, QVBoxLayout, QHBoxLayout, QGridLayout, QLabel, QPushButton, QLineEdit, QFrame, QComboBox, QPlainTextEdit, QListWidget, QListWidgetItem, QProgressBar, QSizePolicy, QTabWidget, QMessageBox
-from PySide6.QtCore import Qt, QThread, Signal, QObject, QTimer, QSize
-from PySide6.QtGui import QFont, QShortcut, QKeySequence
-from ui.dark_theme import BG_PANEL, BG_PANEL2, BORDER, TEXT_MAIN, TEXT_DIM, TEXT_FAINT, ACCENT_BLUE, ACCENT_GREEN, ACCENT_ORANGE, ACCENT_PURPLE, ACCENT_RED, ACCENT_CYAN
-from core.localization import tr
-from terminology.terminology_manager import TerminologyManager
-from ui.text_editor_dialog import RetranslateWorker
+
+from PySide6.QtCore import QObject, QSize, Qt, QThread, QTimer, Slot
+from PySide6.QtGui import QKeySequence, QShortcut
+from PySide6.QtWidgets import (
+    QFrame,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QListWidget,
+    QListWidgetItem,
+    QMessageBox,
+    QPlainTextEdit,
+    QPushButton,
+    QScrollArea,
+    QSizePolicy,
+    QTabWidget,
+    QVBoxLayout,
+    QWidget,
+)
+
+from core.localization import tr, tr_log
 from core.path_resolver import get_subfolder_path
+from logger import app_logger
+from terminology.terminology_manager import TerminologyManager
+from ui.dark_theme import (
+    ACCENT_BLUE,
+    ACCENT_CYAN,
+    ACCENT_GREEN,
+    ACCENT_ORANGE,
+    ACCENT_PURPLE,
+    BG_PANEL2,
+    BORDER,
+    TEXT_DIM,
+    TEXT_FAINT,
+    TEXT_MAIN,
+)
+from ui.text_editor_dialog import RetranslateWorker
+
 
 def _badge(text: str, color: str) -> QLabel:
     lbl = QLabel(text)
@@ -220,7 +247,7 @@ def _terminology_hints_card(win) -> QFrame:
     lay.addLayout(win.editor_term_hints_container)
     return frame
 
-def refresh_text_editor_page(win, target_file_path: str=None):
+def refresh_text_editor_page(win, target_file_path: str | None=None):
     """
     Proje dwnld/ ve trslt/ klasörlerini tarayarak bölüm listesini doldurur.
     target_file_path verilmişse o dosyayı doğrudan açar.
@@ -329,21 +356,24 @@ def _load_chapter_data_by_item(win, item):
         try:
             with open(dwnld_file, 'r', encoding='utf-8') as f:
                 src_text = f.read()
-        except Exception:
-            pass
+        except Exception as e:
+            from logger import app_logger
+            app_logger.debug(f'Kaynak dosya okunamadı: {type(e).__name__}')
     elif is_translated and os.path.exists(trslt_file):
         try:
             with open(trslt_file, 'r', encoding='utf-8') as f:
                 src_text = f.read()
-        except Exception:
-            pass
+        except Exception as e:
+            from logger import app_logger
+            app_logger.debug(f'Yedek kaynak dosya okunamadı: {type(e).__name__}')
     tgt_text = ''
     if is_translated and os.path.exists(trslt_file):
         try:
             with open(trslt_file, 'r', encoding='utf-8') as f:
                 tgt_text = f.read()
-        except Exception:
-            pass
+        except Exception as e:
+            from logger import app_logger
+            app_logger.debug(f'Çeviri dosyası okunamadı: {type(e).__name__}')
     win._editor_current_file_path = trslt_file
     win._editor_original_content = tgt_text
     win._editor_has_unsaved = False
@@ -393,6 +423,28 @@ def save_current_editor_file(win):
     except Exception as e:
         QMessageBox.critical(win, 'Kayıt Hatası', f'Dosya kaydedilemedi:\n{e}')
 
+class _RetranslateBridge(QObject):
+    """RetranslateWorker sinyallerini GUI iş parçacığına güvenle aktarır."""
+
+    def __init__(self, on_done_cb, on_error_cb, on_thread_done_cb, parent=None):
+        super().__init__(parent)
+        self._on_done_cb = on_done_cb
+        self._on_error_cb = on_error_cb
+        self._on_thread_done_cb = on_thread_done_cb
+
+    @Slot(str)
+    def on_done(self, translated_text: str):
+        self._on_done_cb(translated_text)
+
+    @Slot(str)
+    def on_error(self, err_msg: str):
+        self._on_error_cb(err_msg)
+
+    @Slot()
+    def on_thread_done(self):
+        self._on_thread_done_cb()
+
+
 def _retranslate_current_chapter(win):
     project_path = getattr(win, 'current_project_path', None)
     file_path = getattr(win, '_editor_current_file_path', None)
@@ -413,7 +465,10 @@ def _retranslate_current_chapter(win):
         return
     app_logger.info(tr_log('ui.text_editor_page', 570, f'Çeviri Başlıyor: {file_name}'))
     try:
-        from core.retranslate_helper import check_retranslation_ready, prepare_retranslation
+        from core.retranslate_helper import (
+            check_retranslation_ready,
+            prepare_retranslation,
+        )
         provider_kind, startpromt, api_key, endpoint_id = prepare_retranslation(project_path)
         ready, reason = check_retranslation_ready(provider_kind, api_key, endpoint_id)
         if not ready:
@@ -458,11 +513,23 @@ def _retranslate_current_chapter(win):
             if hasattr(win, 'editor_retranslate_btn'):
                 win.editor_retranslate_btn.setEnabled(True)
                 win.editor_retranslate_btn.setText('🔄  Tekrar Çevir')
+        def _on_thread_done():
+            win._retranslate_thread = None
+            win._retranslate_worker = None
+            win._retranslate_bridge = None
+
+        win._retranslate_bridge = _RetranslateBridge(
+            _done,
+            _error,
+            _on_thread_done,
+            win if isinstance(win, QObject) else None,
+        )
         win._retranslate_thread.started.connect(win._retranslate_worker.run)
-        win._retranslate_worker.finished.connect(_done)
-        win._retranslate_worker.error.connect(_error)
+        win._retranslate_worker.finished.connect(win._retranslate_bridge.on_done, Qt.ConnectionType.QueuedConnection)
+        win._retranslate_worker.error.connect(win._retranslate_bridge.on_error, Qt.ConnectionType.QueuedConnection)
         win._retranslate_worker.finished.connect(win._retranslate_thread.quit)
         win._retranslate_worker.error.connect(win._retranslate_thread.quit)
+        win._retranslate_thread.finished.connect(win._retranslate_bridge.on_thread_done, Qt.ConnectionType.QueuedConnection)
         win._retranslate_thread.start()
     except Exception as e:
         QMessageBox.critical(win, 'Hata', f'İşlem başlatılamadı:\n{e}')
@@ -520,5 +587,5 @@ def _refresh_terminology_hints(win, source_text: str):
             w = QWidget()
             w.setLayout(r)
             container.addWidget(w)
-    except Exception:
+    except Exception:  # noqa: S110  # ui
         pass

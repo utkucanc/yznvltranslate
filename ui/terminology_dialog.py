@@ -1,26 +1,19 @@
-import sys
 import os
-import configparser
+
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
-    QDialog, QLineEdit, QFormLayout, QDialogButtonBox, 
-    QMessageBox, QLabel, QApplication, QTextEdit, QListWidget, 
-    QVBoxLayout, QHBoxLayout, QPushButton, QComboBox, QInputDialog,
-    QSpinBox, QCheckBox, QGroupBox, QSplitter, QWidget, QProgressBar
+    QDialog,
+    QGroupBox,
+    QHBoxLayout,
+    QInputDialog,
+    QLabel,
+    QLineEdit,
+    QMessageBox,
+    QPushButton,
+    QVBoxLayout,
 )
-from PySide6.QtGui import QIntValidator, QFont, QIcon, QAction
-from PySide6.QtCore import Qt, QThread, Signal, QObject, QSize
-from logger import app_logger
+
 from core.localization import tr
-
-# --- V2.1.0 Geriye Uyumluluk Re-export'lar ---
-# ui/ paketine taşınan sınıflar burada da erişilebilir kalır.
-# Eski "from dialogs import X" çağrıları kırılmaz.
-try:
-    from ui.app_settings_dialog import AppSettingsDialog
-    from ui.file_preview_dialog import FilePreviewDialog
-except ImportError:
-    pass  # ui paketi henüz mevcut değilse sessizce geç
-
 
 
 # --- Yardımcı Fonksiyonlar ---
@@ -46,8 +39,9 @@ def load_files_to_combo(combobox, subfolder):
                     content = file.read().strip()
                 # Item text: Dosya Adı, Item Data: Dosya İçeriği
                 combobox.addItem(f.replace('.txt', ''), content)
-            except Exception:
-                pass
+            except Exception as e:
+                from logger import app_logger
+                app_logger.debug(f'ComboBox metin dosyası okunamadı: {type(e).__name__}')
 
 
 class TerminologyDialog(QDialog):
@@ -65,7 +59,7 @@ class TerminologyDialog(QDialog):
         layout = QVBoxLayout(self)
 
         # Tablo
-        from PySide6.QtWidgets import QTableWidget, QTableWidgetItem, QHeaderView
+        from PySide6.QtWidgets import QHeaderView, QTableWidget
         self.table = QTableWidget()
         self.table.setColumnCount(3)
         self.table.setHorizontalHeaderLabels([tr("terminology.header_source", "Kaynak Terim"), tr("terminology.header_target", "Hedef Terim"), tr("terminology.header_note", "Not")])
@@ -148,6 +142,7 @@ class TerminologyDialog(QDialog):
         """Proje config.ini'den son terminoloji işlemi bilgisini okur ve QLabel'ı günceller."""
         try:
             import configparser
+
             from core.path_resolver import get_config_path
             config_path = get_config_path(self.project_path)
             if os.path.exists(config_path):
@@ -160,8 +155,9 @@ class TerminologyDialog(QDialog):
                         tr("ml_range.last_info", "Son İşlem: Başlangıç Bölümü: {start}, Bitiş Bölümü: {end}").format(start=last_start, end=last_end)
                     )
                     return
-        except Exception:
-            pass
+        except Exception as e:
+            from logger import app_logger
+            app_logger.debug(f'Son terminoloji işlem bilgisi okunamadı: {type(e).__name__}')
         self.last_op_label.setText(tr("terminology.last_op_none", "Son İşlem: —"))
 
     def _refresh_table(self):

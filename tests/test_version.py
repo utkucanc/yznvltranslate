@@ -8,7 +8,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 
 def test_version_single_source_across_setup_splash_and_about():
     expected = version.__version__
-    assert expected == "3.2.0"
+    assert expected == "3.3.0"
 
     setup_src = (REPO_ROOT / "setup.py").read_text(encoding="utf-8")
     assert '"version.py"' in setup_src

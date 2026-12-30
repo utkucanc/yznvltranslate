@@ -5,12 +5,8 @@ işaretçi tespiti testleri.
 """
 
 import json
-import sys
 import time
-from types import SimpleNamespace
 from unittest.mock import MagicMock
-
-import pytest
 
 from core import translation_error_utils
 from core.workers.merging_worker import MergingWorker

@@ -5,17 +5,15 @@ Desteklenen türler:
   - gemini: Google Generative AI (google.generativeai)
   - openai_compatible: OpenAI, OpenRouter, Anthropic, DeepSeek, Groq, TogetherAI, vLLM, Ollama, LM Studio, LocalAI
 """
-from core.localization import tr_log
-import os
 import json
-import random
-import hashlib
+import os
 import threading
-import time
-from logger import app_logger
+
 from core.app_paths import get_appconfigs_file
 from core.llm_errors import ContentBlockedError, LLMEmptyResponseError
+from core.localization import tr_log
 from core.workers.rate_limiter import RateLimiter
+from logger import app_logger
 
 MCP_ENDPOINTS_FILE = get_appconfigs_file('MCP_Endpoints.json')
 MCP_KEYS_FOLDER = get_appconfigs_file('APIKeys', 'MCP')
@@ -101,7 +99,12 @@ def load_api_keys(endpoint_id: str) -> list[str]:
 
 def save_api_keys(endpoint_id: str, keys: list[str]):
     """API anahtarlarını secret_store'a (keyring veya yedek dosyaya) kaydeder."""
-    from core.secret_store import KEYRING_PLACEHOLDER, is_keyring_available, is_placeholder, set_secret
+    from core.secret_store import (
+        KEYRING_PLACEHOLDER,
+        is_keyring_available,
+        is_placeholder,
+        set_secret,
+    )
     from core.validators import slugify_endpoint_id
 
     safe_id = slugify_endpoint_id(endpoint_id)
@@ -155,7 +158,7 @@ class LLMProvider:
         tokens = provider.count_tokens(text)
     """
 
-    def __init__(self, endpoint_id: str=None, endpoint: dict=None, api_key: str=None, timeout: float = None):
+    def __init__(self, endpoint_id: str | None=None, endpoint: dict | None=None, api_key: str | None=None, timeout: float | None = None):
         """
         Args:
             endpoint_id: MCP_Endpoints.json'daki endpoint ID.  endpoint parametresi verilmemişse kullanılır.
@@ -330,7 +333,7 @@ class LLMProvider:
         """Endpoint bilgilerini döndürür (UI için)."""
         return {'id': self.ep_id, 'name': self.ep_name, 'type': self.ep_type, 'model_id': self.model_id, 'base_url': self.base_url or '(varsayılan)'}
 
-def create_provider_from_config(project_path: str, fallback_api_key: str=None, strict: bool=False) -> LLMProvider:
+def create_provider_from_config(project_path: str, fallback_api_key: str | None=None, strict: bool=False) -> LLMProvider:
     """
     Proje config'inden veya global ayarlardan bir LLMProvider oluşturur.
 
@@ -340,6 +343,7 @@ def create_provider_from_config(project_path: str, fallback_api_key: str=None, s
     - `strict=False` (varsayılan) iken eski geri dönüş davranışı korunur.
     """
     import configparser
+
     from core.path_resolver import get_config_path
     config_path = get_config_path(project_path)
     config = configparser.ConfigParser()

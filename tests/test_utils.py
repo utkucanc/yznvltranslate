@@ -1,5 +1,7 @@
 import pytest
+
 from core.utils import format_file_size, natural_sort_key
+
 
 @pytest.mark.unit
 def test_format_file_size_bytes():

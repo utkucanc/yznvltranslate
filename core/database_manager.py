@@ -2,12 +2,13 @@
 DatabaseManager — Projeler için SQLite veritabanı işlemlerini yönetir.
 Klasör aramaları (os.listdir) yerine I/O işlemlerini hızlandırmayı sağlar.
 """
-from core.localization import tr_log
-import sqlite3
 import os
-import time
+import sqlite3
 from typing import ClassVar
+
+from core.localization import tr_log
 from logger import app_logger
+
 
 class DatabaseManager:
     """Proje dosyaları için SQLite veritabanı adaptörü."""

@@ -7,8 +7,6 @@ sayısal HTTP/API durum kodları üzerinden sınıflandırma yapar.
 
 from __future__ import annotations
 
-from typing import Optional
-
 ERROR_GECICI_LIMIT = "GEÇİCİ_LIMIT"
 ERROR_GUNLUK_KOTA = "GÜNLÜK_KOTA"
 ERROR_KIMLIK = "KIMLIK"
@@ -56,7 +54,7 @@ def _is_daily_quota_details(exc: Exception) -> bool:
     return False
 
 
-def _get_status_code(exc: Exception) -> Optional[int]:
+def _get_status_code(exc: Exception) -> int | None:
     """SDK istisnalarından sayısal HTTP/API durum kodunu çıkarır."""
     for attr in ("status_code", "code"):
         val = getattr(exc, attr, None)
@@ -70,7 +68,7 @@ def _get_status_code(exc: Exception) -> Optional[int]:
     return None
 
 
-def extract_retry_after(exc: Exception, max_wait: float = 60.0) -> Optional[float]:
+def extract_retry_after(exc: Exception, max_wait: float = 60.0) -> float | None:
     """İstisna veya HTTP yanıt başlıklarından Retry-After süresini (saniye) okur."""
     direct = getattr(exc, "retry_after", None)
     if isinstance(direct, (int, float)) and direct > 0:

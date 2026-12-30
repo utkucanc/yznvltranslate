@@ -1,10 +1,13 @@
-from core.localization import tr_log
-import os
 import json
+import os
 import time
+
+from core.localization import tr_log
 from logger import app_logger
+
 TOKEN_DATA_FILENAME = 'token_data.json'
 import re
+
 
 def estimate_tokens(text):
     """

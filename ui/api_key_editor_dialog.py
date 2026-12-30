@@ -1,26 +1,18 @@
-import sys
 import os
-import configparser
+
 from PySide6.QtWidgets import (
-    QDialog, QLineEdit, QFormLayout, QDialogButtonBox, 
-    QMessageBox, QLabel, QApplication, QTextEdit, QListWidget, 
-    QVBoxLayout, QHBoxLayout, QPushButton, QComboBox, QInputDialog,
-    QSpinBox, QCheckBox, QGroupBox, QSplitter, QWidget, QProgressBar
+    QDialog,
+    QFormLayout,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QListWidget,
+    QMessageBox,
+    QPushButton,
+    QVBoxLayout,
 )
-from PySide6.QtGui import QIntValidator, QFont, QIcon, QAction
-from PySide6.QtCore import Qt, QThread, Signal, QObject, QSize
-from logger import app_logger
+
 from core.localization import tr
-
-# --- V2.1.0 Geriye Uyumluluk Re-export'lar ---
-# ui/ paketine taşınan sınıflar burada da erişilebilir kalır.
-# Eski "from dialogs import X" çağrıları kırılmaz.
-try:
-    from ui.app_settings_dialog import AppSettingsDialog
-    from ui.file_preview_dialog import FilePreviewDialog
-except ImportError:
-    pass  # ui paketi henüz mevcut değilse sessizce geç
-
 
 
 # --- Yardımcı Fonksiyonlar ---
@@ -58,8 +50,9 @@ def load_files_to_combo(combobox, subfolder):
                         content = file.read().strip()
                 # Item text: Dosya Adı, Item Data: Anahtar veya Dosya İçeriği
                 combobox.addItem(key_name, content)
-            except Exception:
-                pass
+            except Exception as e:
+                from logger import app_logger
+                app_logger.debug(f'ComboBox anahtar dosyası okunamadı: {type(e).__name__}')
 
 
 class ApiKeyEditorDialog(QDialog):
@@ -152,7 +145,11 @@ class ApiKeyEditorDialog(QDialog):
         path = os.path.join(self.keys_folder, safe_name + ".txt")
         
         try:
-            from core.secret_store import KEYRING_PLACEHOLDER, is_keyring_available, set_secret
+            from core.secret_store import (
+                KEYRING_PLACEHOLDER,
+                is_keyring_available,
+                set_secret,
+            )
             set_secret(f"apikey:{safe_name}", key)
             if is_keyring_available():
                 with open(path, 'w', encoding='utf-8') as f:
@@ -178,4 +175,7 @@ class ApiKeyEditorDialog(QDialog):
                 if os.path.exists(path):
                     os.remove(path)
                 self.load_keys()
-            except Exception: pass
+            except Exception as e:
+                from core.localization import tr_log
+                from logger import app_logger
+                app_logger.warning(tr_log('ui.api_key_editor_dialog', 177, f'API anahtarı silinemedi ({key_name}): {type(e).__name__}'))

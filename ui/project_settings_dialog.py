@@ -1,31 +1,37 @@
-from core.path_resolver import get_project_dir
-import sys
 import os
-import configparser
+
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
-    QDialog, QLineEdit, QFormLayout, QDialogButtonBox,
-    QMessageBox, QLabel, QApplication, QTextEdit, QListWidget,
-    QVBoxLayout, QHBoxLayout, QPushButton, QComboBox, QInputDialog,
-    QSpinBox, QCheckBox, QGroupBox, QSplitter, QWidget, QProgressBar,
-    QScrollArea, QSizePolicy, QFrame
-)
-from PySide6.QtGui import QIntValidator, QFont, QIcon, QAction
-from PySide6.QtCore import Qt, QThread, Signal, QObject, QSize
-from logger import app_logger
-from core.localization import tr
-from ui.dark_theme import (
-    BG_APP, BG_PANEL, BG_PANEL2, BORDER,
-    TEXT_MAIN, TEXT_DIM, TEXT_FAINT,
-    ACCENT_BLUE, ACCENT_GREEN, ACCENT_ORANGE, ACCENT_PURPLE
+    QApplication,
+    QCheckBox,
+    QComboBox,
+    QDialog,
+    QFormLayout,
+    QFrame,
+    QGroupBox,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QMessageBox,
+    QPushButton,
+    QSpinBox,
+    QTextEdit,
+    QVBoxLayout,
 )
 
-# --- V2.1.0 Geriye Uyumluluk Re-export'lar ---
+from core.localization import tr
+from core.path_resolver import get_project_dir
+from ui.dark_theme import (
+    ACCENT_BLUE,
+    BORDER,
+    TEXT_DIM,
+    TEXT_MAIN,
+)
+
 try:
-    from ui.file_preview_dialog import FilePreviewDialog
-    from ui.terminology_dialog import TerminologyDialog
-    from ui.prompt_editor_dialog import PromptEditorDialog
     from ui.api_key_editor_dialog import ApiKeyEditorDialog
     from ui.mcp_server_dialog import MCPServerDialog
+    from ui.prompt_editor_dialog import PromptEditorDialog
 except ImportError:
     pass
 
@@ -52,8 +58,9 @@ def load_files_to_combo(combobox, subfolder):
                 with open(file_path, 'r', encoding='utf-8') as file:
                     content = file.read().strip()
                 combobox.addItem(f.replace('.txt', ''), content)
-            except Exception:
-                pass
+            except Exception as e:
+                from logger import app_logger
+                app_logger.debug(f'ComboBox metin dosyası okunamadı: {type(e).__name__}')
 
 
 class ProjectSettingsDialog(QDialog):
@@ -379,8 +386,8 @@ class ProjectSettingsDialog(QDialog):
         adv_lay.addRow(tr('project_settings.label_max_chapters_batch', 'Maks bölüm/batch:'), self.batch_chapters_spinbox)
 
         # Veritabanı taşıma butonu
-        from core.database_manager import DatabaseManager
         from core.app_paths import get_data_root
+        from core.database_manager import DatabaseManager
         project_path = get_project_dir(get_data_root(), self.project_name)
         self.db_mgr = DatabaseManager(project_path)
         self.db_migrate_btn = QPushButton(
@@ -500,8 +507,9 @@ class ProjectSettingsDialog(QDialog):
                 self.endpoint_combo.addItem(f"{ep['name']} ({ep['type']})", ep['id'])
                 if selected_id and ep['id'] == selected_id:
                     self.endpoint_combo.setCurrentIndex(self.endpoint_combo.count() - 1)
-        except Exception:
-            pass
+        except Exception as e:
+            from logger import app_logger
+            app_logger.debug(f'MCP endpoint listesi yüklenemedi: {type(e).__name__}')
 
     def open_mcp_dialog(self):
         dlg = MCPServerDialog(self)

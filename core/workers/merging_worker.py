@@ -1,7 +1,9 @@
-import os
-import json
-from PySide6.QtCore import QObject, Signal
 import datetime
+import json
+import os
+
+from PySide6.QtCore import QObject, Signal
+
 from logger import app_logger
 
 
@@ -16,8 +18,9 @@ def _get_export_separator() -> str:
             sep = data.get("export_separator", "")
             if sep:
                 return sep
-    except Exception:
-        pass
+    except Exception as e:
+        from logger import app_logger
+        app_logger.debug(f'Birleştirme ayırıcı ayarı okunamadı: {type(e).__name__}')
     return "\n\n---BÖLÜM BAŞLANGICI---\n\n"
 
 

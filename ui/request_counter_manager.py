@@ -15,11 +15,13 @@ Veri Formatı (request_stats.json):
   "2026-04-04": { ... }
 }
 """
-from core.localization import tr_log
-import os
-import json
 import datetime
+import json
+import os
+
+from core.localization import tr_log
 from logger import app_logger
+
 
 class RequestCounterManager:
     """Yapay zeka API istek sayısını endpoint/model bazında günlük takip eden sınıf."""

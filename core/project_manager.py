@@ -7,19 +7,21 @@ Sorumluluklar:
   - Proje silme
   - Proje config okuma / yazma
 """
-from core.localization import tr_log
+import configparser
 import os
 import shutil
-import configparser
 from typing import ClassVar
-from logger import app_logger
+
+from core.localization import tr_log
 from core.path_resolver import get_project_dir, get_subfolder_path
+from logger import app_logger
+
 
 class ProjectManager:
     """Proje dizin ve konfigürasyon yöneticisi."""
     PROJECT_SUBFOLDERS: ClassVar[list[str]] = ['download', 'translate', 'completed', 'config']
 
-    def __init__(self, base_dir: str=None):
+    def __init__(self, base_dir: str | None=None):
         """
         Args:
             base_dir: Projelerin aranacağı kök dizin. None ise get_data_root() kullanılır.
@@ -49,7 +51,7 @@ class ProjectManager:
                 app_logger.error(tr_log('core.project_manager', 53, f'Proje listesi taranırken hata ({scan_dir}): {e}'))
         return sorted(projects)
 
-    def create_project(self, project_name: str, project_link: str, api_key: str='', deepl_api: str='', yandex_api: str='', startpromt: str='', max_pages: int=None, max_retries: int=3, api_key_name: str='', mcp_endpoint_id: str=None) -> tuple[bool, str]:
+    def create_project(self, project_name: str, project_link: str, api_key: str='', deepl_api: str='', yandex_api: str='', startpromt: str='', max_pages: int | None=None, max_retries: int=3, api_key_name: str='', mcp_endpoint_id: str | None=None) -> tuple[bool, str]:
         """
         Yeni bir proje klasörü ve config.ini oluşturur.
         Yeni projeler base_dir/Project/<project_name> altında oluşturulur.

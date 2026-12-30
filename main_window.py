@@ -1,57 +1,75 @@
-import sys
-import os
 import configparser
+import os
+import sys
 import time
+
+from PySide6.QtCore import Qt, QTimer, QUrl
+from PySide6.QtGui import QDesktopServices, QFont, QIcon
 from PySide6.QtWidgets import (
-    QApplication, QMainWindow, QWidget, QListWidget,
-    QTableWidget, QTableWidgetItem, QHBoxLayout,
-    QVBoxLayout, QHeaderView, QSizePolicy, QLineEdit,
-    QMessageBox, QPushButton, QLabel, QFrame, QStackedWidget,
-    QCheckBox, QSpinBox, QComboBox, QProgressBar
+    QApplication,
+    QCheckBox,
+    QHBoxLayout,
+    QHeaderView,
+    QLabel,
+    QLineEdit,
+    QListWidget,
+    QMainWindow,
+    QMessageBox,
+    QProgressBar,
+    QPushButton,
+    QSizePolicy,
+    QSpinBox,
+    QStackedWidget,
+    QTableWidget,
+    QVBoxLayout,
+    QWidget,
 )
-from PySide6.QtGui import QFont, QIcon, QDesktopServices
-from PySide6.QtCore import Qt, QUrl, QTimer, QPropertyAnimation, QEasingCurve
-from PySide6.QtWidgets import QGraphicsOpacityEffect
+
+from core.app_paths import (
+    copy_legacy_data_to_data_root,
+    get_data_root,
+    needs_frozen_data_migration,
+)
 from core.localization import tr, tr_log
+from core.merge_controller import MergeController
+from core.path_resolver import get_project_dir, get_subfolder_path
+from core.process_controller import (
+    ChapterCheckController,
+    CleaningController,
+    EpubController,
+    ErrorCheckController,
+    MLTerminologyController,
+    SplitController,
+)
+from core.token_controller import TokenController
+from core.translation_controller import TranslationController
 
 # Kendi oluşturduğumuz modülleri içe aktarıyoruz
 from dialogs import (
-    NewProjectDialog, ProjectSettingsDialog, PromptEditorDialog,
-    ApiKeyEditorDialog, GeminiVersionDialog, MCPServerDialog,
-    TerminologyDialog
+    ApiKeyEditorDialog,
+    GeminiVersionDialog,
+    MCPServerDialog,
+    NewProjectDialog,
+    ProjectSettingsDialog,
+    PromptEditorDialog,
 )
-from core.workers.token_counter import load_token_data, save_token_data
 from logger import app_logger
-from ui.request_counter_manager import RequestCounterManager
-from ui.app_settings_dialog import AppSettingsDialog, load_app_settings, apply_theme
-from core.path_resolver import get_project_dir, get_subfolder_path
-from core.app_paths import (
-    get_data_root,
-    needs_frozen_data_migration,
-    copy_legacy_data_to_data_root,
-)
-from ui.menu_bar_builder import build_menu_bar
-from ui.status_bar_manager import StatusBarManager
-from ui.file_table_interactions import FileTableInteractions
 from ui.api_stats_dialog import show_api_stats_dialog
-from ui.dark_theme import apply_dark_pro_theme
+from ui.app_settings_dialog import AppSettingsDialog, apply_theme, load_app_settings
 from ui.connection_bar_builder import build_connection_bar
-from ui.sidebar_builder import build_sidebar, update_sidebar_project_label
 from ui.dashboard_page import (
-    build_dashboard_page, update_dashboard_stats,
-    update_project_files_footer
+    build_dashboard_page,
+    update_dashboard_stats,
+    update_project_files_footer,
 )
+from ui.file_table_interactions import FileTableInteractions
+from ui.menu_bar_builder import build_menu_bar
 from ui.project_page import build_project_page, refresh_project_details
+from ui.request_counter_manager import RequestCounterManager
+from ui.sidebar_builder import build_sidebar, update_sidebar_project_label
+from ui.status_bar_manager import StatusBarManager
 from ui.terminology_page import build_terminology_page, refresh_terminology_page
 from ui.text_editor_page import build_text_editor_page, refresh_text_editor_page
-
-from core.translation_controller import TranslationController
-from core.merge_controller import MergeController
-from core.token_controller import TokenController
-from core.process_controller import (
-    CleaningController, SplitController, EpubController,
-    ErrorCheckController, ChapterCheckController, MLTerminologyController
-)
 from ui.toast_widget import _ToastWidget
 
 
@@ -115,11 +133,11 @@ def _load_project_settings_for_dialog(
 
 
 class MainWindow(QMainWindow):
-    def __init__(self, startup_data: dict = None):
+    def __init__(self, startup_data: dict | None = None):
         t0 = time.perf_counter()
         super().__init__()
         self.startup_data = startup_data or {}
-        self.setWindowTitle(tr("main_window.title", "Novel Çeviri Aracı V3.2.0"))
+        self.setWindowTitle(tr("main_window.title", "Novel Çeviri Aracı V3.3.0"))
         self.setWindowIcon(QIcon("logo256.ico"))
         self.setGeometry(100, 100, 1440, 860)
         self.showMaximized()
@@ -296,7 +314,6 @@ class MainWindow(QMainWindow):
 
 
         # -- Butonlar --
-        from PySide6.QtGui import QFont as _QFont, QColor as _QColor
         from PySide6.QtWidgets import QGraphicsDropShadowEffect
 
         def _glow(color, blur=18, oy=3):
@@ -443,7 +460,7 @@ class MainWindow(QMainWindow):
             self.main_stack.setCurrentIndex(2)
         self.set_active_nav("Terminology")
 
-    def goto_text_editor_page(self, file_path: str = None):
+    def goto_text_editor_page(self, file_path: str | None = None):
         refresh_text_editor_page(self, target_file_path=file_path)
         if hasattr(self, 'main_stack'):
             self.main_stack.setCurrentIndex(3)
@@ -510,10 +527,10 @@ class MainWindow(QMainWindow):
         mcp_file = os.path.join(base_path, "AppConfigs", "MCP_Endpoints.json")
         if not os.path.exists(mcp_file):
             try:
-                from core.llm_provider import save_endpoints, DEFAULT_ENDPOINTS
+                from core.llm_provider import DEFAULT_ENDPOINTS, save_endpoints
                 save_endpoints(DEFAULT_ENDPOINTS)
-            except Exception:
-                pass
+            except Exception as e:
+                app_logger.warning(tr_log('main_window', 532, f'Varsayılan MCP_Endpoints.json oluşturulamadı: {type(e).__name__}'))
 
         if "secret_migration" not in self.startup_data:
             try:
@@ -567,7 +584,7 @@ class MainWindow(QMainWindow):
         try:
             from ui.connection_bar_builder import _refresh_connection_bar
             _refresh_connection_bar(self)
-        except Exception:
+        except Exception:  # noqa: S110  # ui
             pass
 
     def open_free_translators_dialog(self):
@@ -610,7 +627,7 @@ class MainWindow(QMainWindow):
         try:
             from ui.project_page import update_project_list_widgets
             update_project_list_widgets(self)
-        except Exception:
+        except Exception:  # noqa: S110  # ui
             pass
         if self.project_list.count() > 0 and self.project_list.currentRow() < 0:
             self.project_list.blockSignals(True)
@@ -647,7 +664,10 @@ class MainWindow(QMainWindow):
                 if max_pages is not None:
                     self.config["ProjectInfo"]["max_pages"] = str(max_pages)
                 self.config["ProjectInfo"]["max_retries"] = str(max_retries)
-                from core.secret_store import delete_project_secrets, store_project_api_keys
+                from core.secret_store import (
+                    delete_project_secrets,
+                    store_project_api_keys,
+                )
                 delete_project_secrets(project_name)
                 stored = store_project_api_keys(
                     project_name,
@@ -681,7 +701,7 @@ class MainWindow(QMainWindow):
                 try:
                     from ui.project_page import update_project_list_widgets
                     update_project_list_widgets(self)
-                except Exception:
+                except Exception:  # noqa: S110  # ui
                     pass
                 QMessageBox.information(self, tr("main_window.msg_project_created_title", "Başarılı"), tr("main_window.msg_project_created_body", "'{}' projesi başarıyla oluşturuldu.").format(project_name))
                 self.project_list.setCurrentItem(self.project_list.findItems(project_name, Qt.MatchFlag.MatchExactly)[0])
@@ -804,7 +824,7 @@ class MainWindow(QMainWindow):
                 self.config["API"]["gemini_api_key"] = stored["gemini_api_key"]
                 self.config["API"]["deepl_api"] = stored["deepl_api"]
                 self.config["API"]["yandex_api"] = stored["yandex_api"]
-                if "api_key_name" in updated_data and updated_data["api_key_name"]:
+                if updated_data.get("api_key_name"):
                     self.config["API"]["api_key_name"] = updated_data["api_key_name"]
                 if "Startpromt" not in self.config:
                     self.config["Startpromt"] = {}
@@ -857,7 +877,7 @@ class MainWindow(QMainWindow):
     def refresh_ui_and_theme(self):
         import time
         t0 = time.perf_counter()
-        self.setWindowTitle(tr("main_window.title", "Novel Çeviri Aracı V3.2.0"))
+        self.setWindowTitle(tr("main_window.title", "Novel Çeviri Aracı V3.3.0"))
         if hasattr(self, "project_search_input"):
             self.project_search_input.setPlaceholderText(tr("main_window.search_project_placeholder", "🔍 Proje ara..."))
         if hasattr(self, "file_search_input"):
@@ -1003,7 +1023,10 @@ class MainWindow(QMainWindow):
             return
         self._prompted_error_marker_projects.add(project_path)
 
-        from core.translation_error_utils import find_legacy_error_marker_files, requeue_error_marker_files
+        from core.translation_error_utils import (
+            find_legacy_error_marker_files,
+            requeue_error_marker_files,
+        )
         markers = find_legacy_error_marker_files(project_path)
         if not markers:
             return
@@ -1029,8 +1052,11 @@ class MainWindow(QMainWindow):
         if not self.current_project_path:
             return
         from core.file_list_manager import FileListManager
+        from ui.dashboard_page import (
+            update_dashboard_stats,
+            update_project_files_footer,
+        )
         from ui.file_table_manager import FileTableManager
-        from ui.dashboard_page import update_project_files_footer, update_dashboard_stats
         from ui.project_page import refresh_project_details
 
         manager = FileListManager(self.current_project_path)
@@ -1175,6 +1201,7 @@ class MainWindow(QMainWindow):
     def _get_shutdown_coordinator(self):
         if not hasattr(self, "_shutdown_coordinator") or self._shutdown_coordinator is None:
             from PySide6.QtCore import QTimer
+
             from core.shutdown_coordinator import GracefulShutdownCoordinator
 
             def _get_controllers():
@@ -1239,8 +1266,8 @@ class MainWindow(QMainWindow):
 if __name__ == "__main__":
     app = QApplication(sys.argv)
 
-    from ui.splash_screen import CustomSplashScreen
     from core.startup_worker import StartupWorker
+    from ui.splash_screen import CustomSplashScreen
 
     # Splash ekranını anında göster (beyaz ekran/donmayı önler)
     splash = CustomSplashScreen()

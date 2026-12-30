@@ -3,12 +3,17 @@
 CJK karakter oranını, metin benzerlik oranını (%80+) ve dil tespitini (langdetect)
 kontrolederek hatalı/çevrilmemiş dosyaları tespit eder.
 """
-from core.localization import tr_log
 import os
-import re
+
 from PySide6.QtCore import QObject, Signal
+
+from core.localization import tr_log
+from core.workers.translation_quality_checker import (
+    _CJK_PATTERN,
+    TranslationQualityChecker,
+)
 from logger import app_logger
-from core.workers.translation_quality_checker import TranslationQualityChecker, _CJK_PATTERN
+
 HIGH_THRESHOLD = 1000
 LOW_THRESHOLD = 100
 
@@ -23,7 +28,7 @@ class TranslationErrorCheckWorker(QObject):
     error = Signal(str)
     progress = Signal(int, int)
 
-    def __init__(self, folder_path: str, report_folder: str=None, source_lang: str='en', target_lang: str='tr', min_line_count: int=15):
+    def __init__(self, folder_path: str, report_folder: str | None=None, source_lang: str='en', target_lang: str='tr', min_line_count: int=15):
         super().__init__()
         self.folder_path = folder_path
         self.report_folder = report_folder or folder_path

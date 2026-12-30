@@ -11,7 +11,11 @@ import time
 import types
 from unittest.mock import MagicMock
 
-from core.llm_provider import DEFAULT_REQUEST_TIMEOUT, LLMProvider, create_provider_from_config
+from core.llm_provider import (
+    DEFAULT_REQUEST_TIMEOUT,
+    LLMProvider,
+    create_provider_from_config,
+)
 from core.workers.translation_worker import TranslationWorker
 
 

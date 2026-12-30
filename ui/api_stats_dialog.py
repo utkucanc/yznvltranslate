@@ -3,11 +3,20 @@ ApiStatsDialog — API kullanım istatistikleri diyaloğu.
 """
 
 from datetime import date, timedelta
-from PySide6.QtWidgets import (
-    QDialog, QHeaderView, QVBoxLayout, QHBoxLayout, QTabWidget, QWidget,
-    QTableWidget, QTableWidgetItem, QPushButton, QLabel
-)
+
 from PySide6.QtCore import Qt
+from PySide6.QtWidgets import (
+    QDialog,
+    QHBoxLayout,
+    QHeaderView,
+    QLabel,
+    QPushButton,
+    QTableWidget,
+    QTableWidgetItem,
+    QTabWidget,
+    QVBoxLayout,
+    QWidget,
+)
 
 
 def show_api_stats_dialog(main_window):
@@ -31,10 +40,10 @@ def show_api_stats_dialog(main_window):
             # oluşturulurken Agg renderer kullanılır (FigureCanvasAgg).
             pass
 
-        import matplotlib.pyplot as plt
-        from matplotlib.backends.backend_agg import FigureCanvasAgg
-        from matplotlib.figure import Figure
+        import matplotlib.pyplot as plt  # noqa: F401  # Backend/plt başlatma yan etkisi
+        from matplotlib.backends.backend_agg import FigureCanvasAgg  # noqa: F401  # Agg renderer yükleme yan etkisi
         from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
+        from matplotlib.figure import Figure
 
         fig = Figure(figsize=(8, 4), facecolor='#1E1E1E')
         ax = fig.add_subplot(111)

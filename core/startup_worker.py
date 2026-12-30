@@ -6,15 +6,16 @@ QThread tabanlı StartupWorker sınıfı:
   - progress(str) sinyali ile splash ekranına bilgi gönderir.
   - finished(dict) sinyali ile toplanan açılış verilerini MainWindow'a aktarır.
 """
-from core.localization import tr_log
-from PySide6 import QtWidgets
-from core.app_paths import get_data_root
-from core.path_resolver import get_config_path, get_project_dir
-from logger import app_logger
-from core.project_manager import ProjectManager
 import os
+
 from PySide6.QtCore import QThread, Signal
-import time
+
+from core.app_paths import get_data_root
+from core.localization import tr_log
+from core.path_resolver import get_config_path, get_project_dir
+from core.project_manager import ProjectManager
+from logger import app_logger
+
 
 class StartupWorker(QThread):
     """
@@ -23,7 +24,7 @@ class StartupWorker(QThread):
     progress = Signal(str)
     finished = Signal(dict)
 
-    def __init__(self, base_dir: str=None, parent=None):
+    def __init__(self, base_dir: str | None=None, parent=None):
         super().__init__(parent)
         self.base_dir = base_dir or get_data_root()
 
@@ -47,8 +48,7 @@ class StartupWorker(QThread):
             try:
                 import matplotlib
                 matplotlib.use('QtAgg')
-                import matplotlib.pyplot as plt
-            except Exception:
+            except Exception:  # noqa: S110  # onyukleme
                 pass
             self.progress.emit('Sistem bileşenleri tamamlanıyor...')
             self.msleep(150)
@@ -107,6 +107,7 @@ class StartupWorker(QThread):
                     if os.path.exists(config_file) or os.path.exists(old_config):
                         if p not in projects:
                             projects.append(p)
-        except Exception:
-            pass
+        except Exception as e:
+            from logger import app_logger
+            app_logger.debug(f'Proje klasörü taranamadı: {type(e).__name__}')
         return projects

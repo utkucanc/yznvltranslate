@@ -1,5 +1,10 @@
 import pytest
-from core.workers.translation_quality_checker import TranslationQualityChecker, normalize_text
+
+from core.workers.translation_quality_checker import (
+    TranslationQualityChecker,
+    normalize_text,
+)
+
 
 @pytest.mark.unit
 def test_normalize_text():

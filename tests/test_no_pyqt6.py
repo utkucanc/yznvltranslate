@@ -3,7 +3,6 @@
 import os
 import re
 
-
 _FORBIDDEN = re.compile(
     r"\b("
     + "Py" + "Qt6"

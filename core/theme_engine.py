@@ -7,14 +7,14 @@ ThemeEngine — JSON tabanlı tema CRUD ve QSS dönüşüm motoru.
   - Tema import / export
   - Yerleşik temalar (dark, light) silinemez ve üzerine yazılamaz
 """
-from core.localization import tr_log
-import os
 import json
-import shutil
+import os
 from datetime import datetime
-from typing import Optional
-from logger import app_logger
+
 from core.app_paths import get_resource_path
+from core.localization import tr_log
+from logger import app_logger
+
 THEMES_DIR = get_resource_path('AppConfigs', 'themes')
 META_FILE = os.path.join(THEMES_DIR, 'themes_meta.json')
 BUILTIN_THEMES = {'dark', 'light'}
@@ -149,7 +149,7 @@ def export_theme(name: str, export_path: str) -> bool:
         app_logger.error(tr_log('core.theme_engine', 406, f'Tema dışa aktarılamadı ({name}): {e}'))
         return False
 
-def import_theme(import_path: str) -> Optional[str]:
+def import_theme(import_path: str) -> str | None:
     """
     JSON tema dosyasını içe aktarır.
     Başarıyla kaydedilirse tema adını, başarısız olursa None döner.

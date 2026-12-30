@@ -1,6 +1,9 @@
 import os
+
 import pytest
+
 from core.temizlik import temizle_ve_kaydet
+
 
 @pytest.mark.unit
 def test_temizle_ve_kaydet_success(temp_dir):

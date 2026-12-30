@@ -1,0 +1,7 @@
+# Geliştirme, Test ve Paketleme (cx_Freeze) Bağımlılıkları
+# Kurulum: pip install -r requirements-dev.txt
+-r requirements.txt
+
+pytest>=9.0.3
+ruff>=0.9.0
+cx_Freeze>=7.0.0

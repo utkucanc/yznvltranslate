@@ -12,18 +12,45 @@ Kartlar:
 Önemli: Bu modül mevcut widget referanslarını (self.xxx) yeniden
 OLUŞTURMAZ; mevcut main_window attribute'larını düzenler ve kartlara yerleştirir.
 """
-from core.localization import tr_log
 import os
-from PySide6.QtWidgets import QWidget, QScrollArea, QVBoxLayout, QHBoxLayout, QGridLayout, QLabel, QPushButton, QLineEdit, QFrame, QProgressBar, QTextEdit, QCheckBox, QSpinBox, QRadioButton, QButtonGroup, QSizePolicy, QMenu, QMessageBox
 
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QFont
-from ui.dark_theme import BG_PANEL, BG_PANEL2, BORDER, TEXT_MAIN, TEXT_DIM, TEXT_FAINT, ACCENT_BLUE, ACCENT_GREEN, ACCENT_ORANGE, ACCENT_PURPLE, ACCENT_RED, ACCENT_CYAN
-from core.localization import tr
-from core.path_resolver import get_subfolder_path, get_terminology_path, resolve_project_path
-from logger import app_logger
+from PySide6.QtWidgets import (
+    QButtonGroup,
+    QFrame,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QPushButton,
+    QRadioButton,
+    QScrollArea,
+    QTextEdit,
+    QVBoxLayout,
+    QWidget,
+)
 
-def _card(title: str=None, extra_widget: QWidget=None, obj: str='card'):
+from core.localization import tr, tr_log
+from core.path_resolver import (
+    get_subfolder_path,
+    get_terminology_path,
+    resolve_project_path,
+)
+from ui.dark_theme import (
+    ACCENT_BLUE,
+    ACCENT_CYAN,
+    ACCENT_GREEN,
+    ACCENT_ORANGE,
+    ACCENT_PURPLE,
+    ACCENT_RED,
+    BG_PANEL2,
+    BORDER,
+    TEXT_DIM,
+    TEXT_FAINT,
+    TEXT_MAIN,
+)
+
+
+def _card(title: str | None=None, extra_widget: QWidget=None, obj: str='card'):
     """Başlıklı kart QFrame + body QVBoxLayout döndürür."""
     frame = QFrame()
     frame.setObjectName(obj)
@@ -431,7 +458,7 @@ def _goto_chapter(win):
 def _open_split(win):
     try:
         win.start_split_process()
-    except Exception:
+    except Exception:  # noqa: S110  # ui
         pass
 
 def _open_terminology_dialog(win):
@@ -443,6 +470,7 @@ def _open_terminology_dialog(win):
                 project_path = resolve_project_path(p_name)
         if not project_path or not os.path.exists(project_path):
             from PySide6.QtWidgets import QMessageBox
+
             from core.localization import tr
             QMessageBox.warning(win, tr('sidebar.no_project_title', 'Proje Seçilmedi'), tr('sidebar.no_project_body', 'Lütfen önce bir proje seçin.'))
             return
@@ -490,6 +518,7 @@ def _attach_log_handler(win):
     """app_logger'a dashboard QTextEdit'e yazan bir handler ekler."""
     try:
         import logging
+
         from logger import app_logger
 
         class _DashboardLogHandler(logging.Handler):
@@ -517,16 +546,16 @@ def _attach_log_handler(win):
                     import html
                     safe_msg = html.escape(msg)
                     html_line = f"""<span style="color:{TEXT_FAINT}; font-size:10px;">[{(record.asctime if hasattr(record, 'asctime') else '')}]</span> <span style="color:{lvl_color}; font-weight:600;">[{level}]</span> <span style="color:{color};">{safe_msg}</span>"""
-                    from PySide6.QtCore import QMetaObject, Qt, Q_ARG
+                    from PySide6.QtCore import Q_ARG, QMetaObject, Qt
                     QMetaObject.invokeMethod(self._w, 'append', Qt.ConnectionType.QueuedConnection, Q_ARG(str, html_line))
-                except Exception:
+                except Exception:  # noqa: S110  # ui
                     pass
         handler = _DashboardLogHandler(win.dashboard_log_box)
         handler.setFormatter(logging.Formatter('%(message)s'))
         handler.setLevel(app_logger.level)
         app_logger.addHandler(handler)
         win._dashboard_log_handler = handler
-    except Exception:
+    except Exception:  # noqa: S110  # ui
         pass
 
 def update_dashboard_stats(win):
@@ -559,7 +588,7 @@ def update_dashboard_stats(win):
                     break
         if hasattr(win, '_stats_chart') and win._stats_chart:
             win._stats_chart.refresh()
-    except Exception:
+    except Exception:  # noqa: S110  # ui
         pass
 
 def update_project_files_footer(win):
@@ -580,5 +609,5 @@ def update_project_files_footer(win):
         else:
             win._project_files_card_title_lbl.setText(tr('dashboard.card_project_files', 'Proje Dosyaları'))
             win._project_files_footer.setText(tr('dashboard.footer_no_project', 'Proje seçilmedi.'))
-    except Exception:
+    except Exception:  # noqa: S110  # ui
         pass

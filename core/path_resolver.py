@@ -76,7 +76,7 @@ def get_terminology_path(project_path: str, create: bool = False) -> str:
     """Proje klasörü içindeki terminology.json dosyasının tam yolunu döndürür."""
     config_dir = get_subfolder_path(project_path, "config", create=create)
     return os.path.join(config_dir, "terminology.json")
-class get_appFolders_path():
+class get_appFolders_path:
     """
     Uygulamanın kurulu olduğu dizini çekmek için kullanılır.
     """
@@ -162,8 +162,10 @@ def migrate_project_structure(base_dir: str, project_name: str) -> tuple[bool, s
                             shutil.move(src, dst)
                 try:
                     shutil.rmtree(old_root)
-                except Exception:
-                    pass
+                except Exception as e:
+                    from core.localization import tr_log
+                    from logger import app_logger
+                    app_logger.warning(tr_log('core.path_resolver', 165, f'Eski proje klasörü silinemedi ({os.path.basename(old_root)}): {type(e).__name__}'))
 
         target_dir = new_root if os.path.exists(new_root) else old_root
         if not os.path.exists(target_dir):
@@ -195,8 +197,10 @@ def migrate_project_structure(base_dir: str, project_name: str) -> tuple[bool, s
                                 shutil.move(src, dst_alt)
                     try:
                         shutil.rmtree(old_sub)
-                    except Exception:
-                        pass
+                    except Exception as e:
+                        from core.localization import tr_log
+                        from logger import app_logger
+                        app_logger.warning(tr_log('core.path_resolver', 198, f'Eski alt klasör silinemedi ({os.path.basename(old_sub)}): {type(e).__name__}'))
 
         return True, "Proje yapısı yeni formata başarıyla aktarıldı."
     except Exception as e:

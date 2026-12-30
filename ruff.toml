@@ -6,7 +6,7 @@ target-version = "py313"
 # ==============================================================================
 # KATMAN 1 — ZORUNLU (CI'da `ruff check .` ile hata verir)
 # ==============================================================================
-# F    : Pyflakes (F821, F811, F841, F541 vb.; F401 şimdilik aşağıdaki ignore ile devre dışı)
+# F    : Pyflakes (F401 dahil tüm F kuralları)
 # E9   : Sözdizimi ve G/Ç hataları
 # E722 : Çıplak `except:` kullanımı
 # B023 : Döngü değişkeninin closure içinde geç bağlanması
@@ -38,10 +38,6 @@ select = [
 # YOK SAYILAN KURALLAR (ignore)
 # ==============================================================================
 ignore = [
-    # Geçici: F401 (kullanılmayan import) şu an çok fazla bulgu ürettiği için
-    # ZORUNLU katmandan hariç tutulmuştur; R3 tamamlandığında buradan kaldırılıp zorunlu yapılacaktır.
-    "F401",
-
     # Kasıtlı geniş yakalama: masaüstü arayüzü ve log katmanı çökmemek için
     # `except Exception` ve `try/except/pass` kullanır; kritik yollar ayrıca R4'te elle ele alınacaktır.
     "BLE001",
@@ -70,9 +66,3 @@ ignore = [
 # Test dosyalarında assert (S101 / S), raise AssertionError (B011),
 # tip açıklaması (ANN) ve sihirli sayı (PLR2004) kuralları yok sayılır.
 "tests/**/*.py" = ["S", "B011", "ANN", "PLR2004"]
-
-# Yeniden ihraç (re-export) yapan dosyalar için geçici F401 istisnası:
-# R3 aşamasında `__all__` tanımlanarak kalıcı olarak çözülecektir.
-"dialogs.py" = ["F401"]
-"ui/__init__.py" = ["F401"]
-"core/__init__.py" = ["F401"]

@@ -1,5 +1,7 @@
 import pytest
+
 from core.workers.text_utils import TextUtils
+
 
 @pytest.mark.unit
 def test_split_into_paragraphs_basic():

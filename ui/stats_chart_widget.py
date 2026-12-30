@@ -6,7 +6,6 @@ requirements.txt'de zaten mevcut olan matplotlib kullanılır.
 """
 
 import datetime
-from collections import defaultdict
 
 try:
     import matplotlib
@@ -17,12 +16,16 @@ try:
 except ImportError:
     MATPLOTLIB_OK = False
 
-from PySide6.QtWidgets import QWidget, QLabel, QVBoxLayout
 from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QLabel, QVBoxLayout, QWidget
 
 from ui.dark_theme import (
-    BG_PANEL, BG_PANEL2, BORDER, TEXT_MAIN, TEXT_DIM, TEXT_FAINT,
-    ACCENT_BLUE, ACCENT_PURPLE
+    ACCENT_BLUE,
+    BG_PANEL,
+    BORDER,
+    TEXT_DIM,
+    TEXT_FAINT,
+    TEXT_MAIN,
 )
 
 
@@ -105,8 +108,8 @@ class StatsChartWidget(QWidget):
                 loc="upper left", frameon=False
             )
             self.canvas.figure.tight_layout(pad=0.4)
-            self.canvas.draw()
-        except Exception:
+            self.canvas.draw_idle()
+        except Exception:  # noqa: S110  # grafik
             pass
 
     def _get_data(self):

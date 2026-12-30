@@ -6,7 +6,7 @@ Sorumluluklar:
   - Tek bir merkezi noktadan UI durumu kontrolü
 """
 
-from PySide6.QtWidgets import QPushButton, QProgressBar, QLabel
+from PySide6.QtWidgets import QPushButton
 
 
 class UIStateManager:

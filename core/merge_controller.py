@@ -7,18 +7,20 @@ Sorumluluklar:
 """
 
 import os
-from PySide6.QtCore import Qt, QThread
+
+from PySide6.QtCore import QObject, Qt, QThread
 from PySide6.QtWidgets import QMessageBox
 
-from core.workers.merging_worker import MergingWorker
-from core.utils import natural_sort_key
 from core.path_resolver import get_project_dir, get_subfolder_path
+from core.utils import natural_sort_key
+from core.workers.merging_worker import MergingWorker
 
 
-class MergeController:
+class MergeController(QObject):
     """Birleştirme işlemlerini yönetir."""
 
     def __init__(self, main_window):
+        super().__init__()
         self.win = main_window
         self.thread = None
         self.worker = None
@@ -82,9 +84,9 @@ class MergeController:
         self.worker.finished.connect(self.worker.deleteLater)
         self.thread.finished.connect(self.thread.deleteLater)
 
-        self.worker.finished.connect(self._on_finished)
-        self.worker.error.connect(self._on_error)
-        self.worker.progress.connect(self._on_progress)
+        self.worker.finished.connect(self._on_finished, Qt.ConnectionType.QueuedConnection)
+        self.worker.error.connect(self._on_error, Qt.ConnectionType.QueuedConnection)
+        self.worker.progress.connect(self._on_progress, Qt.ConnectionType.QueuedConnection)
 
         self.thread.start()
 

@@ -1,0 +1,238 @@
+[
+  {
+    "module": "core.file_deletion",
+    "template": "Geri dönüşüm kutusuna gönderilemedi ({}): {}"
+  },
+  {
+    "module": "core.file_deletion",
+    "template": "send2trash modülü bulunamadı: {}"
+  },
+  {
+    "module": "core.free_translators",
+    "template": "DeepL anahtarı #{} ile çeviri başarısız: {}"
+  },
+  {
+    "module": "core.free_translators",
+    "template": "Google Translate aktif proxy ile başlatıldı ({} protokol)."
+  },
+  {
+    "module": "core.free_translators",
+    "template": "Yandex anahtarı #{} ile çeviri başarısız: {}"
+  },
+  {
+    "module": "core.llm_provider",
+    "template": "Anahtar rotasyonu kapalı: '{}' (rotasyon yok)."
+  },
+  {
+    "module": "core.llm_provider",
+    "template": "Proje config.ini okunamadı: {}"
+  },
+  {
+    "module": "core.llm_provider",
+    "template": "Sağlayıcı seçildi (global): endpoint_id={}, tür={}"
+  },
+  {
+    "module": "core.llm_provider",
+    "template": "Sağlayıcı seçildi (legacy): endpoint_id={}, tür={}"
+  },
+  {
+    "module": "core.llm_provider",
+    "template": "Sağlayıcı seçildi: endpoint_id={}, tür={}"
+  },
+  {
+    "module": "core.secret_store",
+    "template": "APIKey göçü başarısız ({}): {}"
+  },
+  {
+    "module": "core.secret_store",
+    "template": "Anahtar göçü atlandı: keyring arka ucu kullanılamıyor."
+  },
+  {
+    "module": "core.secret_store",
+    "template": "Anahtar göçü tamamlandı: taşınan={}, atlanan={}, başarısız={}"
+  },
+  {
+    "module": "core.secret_store",
+    "template": "Eski anahtar dosyası okunamadı ({}): {}"
+  },
+  {
+    "module": "core.secret_store",
+    "template": "Eski anahtar dosyası silinemedi ({}): {}"
+  },
+  {
+    "module": "core.secret_store",
+    "template": "Eski anahtar dosyasına yazılamadı ({}): {}"
+  },
+  {
+    "module": "core.secret_store",
+    "template": "Eski ayar dosyası okunamadı ({}): {}"
+  },
+  {
+    "module": "core.secret_store",
+    "template": "Eski ayar dosyasına yazılamadı ({}): {}"
+  },
+  {
+    "module": "core.secret_store",
+    "template": "MCP anahtar göçü başarısız ({}): {}"
+  },
+  {
+    "module": "core.secret_store",
+    "template": "Proje anahtar kayıtları temizlendi ({}): {} kayıt silindi."
+  },
+  {
+    "module": "core.secret_store",
+    "template": "Proje config göçü başarısız ({}): {}"
+  },
+  {
+    "module": "core.secret_store",
+    "template": "app_settings.json göçü başarısız: {}"
+  },
+  {
+    "module": "core.secret_store",
+    "template": "keyring arka ucu kullanılamıyor; API anahtarları için eski dosya tabanlı yönteme düşülüyor."
+  },
+  {
+    "module": "core.secret_store",
+    "template": "keyring okuma hatası ({}): {}"
+  },
+  {
+    "module": "core.secret_store",
+    "template": "keyring silme uyarısı ({}): {}"
+  },
+  {
+    "module": "core.secret_store",
+    "template": "keyring yazma hatası ({}): {}"
+  },
+  {
+    "module": "core.system_actions",
+    "template": "Sistem kapatma başarısız ({}): {}"
+  },
+  {
+    "module": "core.system_actions",
+    "template": "Sistem kapatma iptal edildi ({})."
+  },
+  {
+    "module": "core.system_actions",
+    "template": "Sistem kapatma iptali başarısız ({}): {}"
+  },
+  {
+    "module": "core.system_actions",
+    "template": "Sistem kapatma zamanlandı ({})."
+  },
+  {
+    "module": "core.translation_controller",
+    "template": "Önceki çeviri thread'i {}ms içinde durdurulamadı."
+  },
+  {
+    "module": "core.translation_error_utils",
+    "template": "translation_errors.json geçerli bir sözlük değil."
+  },
+  {
+    "module": "core.translation_error_utils",
+    "template": "translation_errors.json güncellenemedi: {}"
+  },
+  {
+    "module": "core.translation_error_utils",
+    "template": "translation_errors.json okunamadı ({}): {}"
+  },
+  {
+    "module": "core.translation_error_utils",
+    "template": "İşaretçi dosya kaldırılamadı ({}): {}"
+  },
+  {
+    "module": "core.workers.epub_worker",
+    "template": "EPUB: {} hatalı/işaretçili dosya atlandı."
+  },
+  {
+    "module": "core.workers.prompt_generator",
+    "template": "Prompt config.ini'ye kaydedilemedi: {}"
+  },
+  {
+    "module": "core.workers.prompt_generator",
+    "template": "Prompt proje config.ini'ye kaydedildi: {}"
+  },
+  {
+    "module": "core.workers.translation_worker",
+    "template": "API cagrisi basarisiz [{}]: {}"
+  },
+  {
+    "module": "core.workers.translation_worker",
+    "template": "API timeout (deneme {}/{}): {}"
+  },
+  {
+    "module": "core.workers.translation_worker",
+    "template": "API {} timeout sonrasi yanitlamadi. Dosya atlaniyor."
+  },
+  {
+    "module": "core.workers.translation_worker",
+    "template": "Geçici hız sınırı (429) — {}s bekleniyor (deneme {}/{})"
+  },
+  {
+    "module": "core.workers.translation_worker",
+    "template": "Klasik çeviri yolunda terminoloji enjeksiyonu varsayılan olarak kapalı (off)."
+  },
+  {
+    "module": "core.workers.translation_worker",
+    "template": "Otomatik terim çıkarma atlandı: proje ayarında kapalı."
+  },
+  {
+    "module": "core.workers.translation_worker",
+    "template": "Paragraf sayı uyumsuzluğu: beklenen {}, alınan {}. Sonuç reddedildi, tek parça yedek yoluna geçiliyor."
+  },
+  {
+    "module": "core.workers.translation_worker",
+    "template": "Terminology Memory (prompt_block) etkinleştirildi. {} terim yüklendi."
+  },
+  {
+    "module": "core.workers.translation_worker",
+    "template": "Terminology Memory ({}) etkinleştirildi. {} terim yüklendi."
+  },
+  {
+    "module": "core.workers.translation_worker",
+    "template": "Timeout sonrasi {}s bekleniyor, ardindan yeniden denenecek..."
+  },
+  {
+    "module": "core.workers.translation_worker",
+    "template": "otomatik terim çıkarma atlandı: daha önce denendi"
+  },
+  {
+    "module": "core.workers.translation_worker",
+    "template": "translation_errors.json yazılamadı ({}): {}"
+  },
+  {
+    "module": "core.workers.translation_worker",
+    "template": "Ücretsiz çeviri kalite kontrolünden geçemedi: {}"
+  },
+  {
+    "module": "core.workers.translation_worker",
+    "template": "Ücretsiz çeviri maksimum deneme sayısını aştı; dosya başarısız sayılıyor."
+  },
+  {
+    "module": "main_window",
+    "template": "API anahtarı göçü çalıştırılamadı: {}"
+  },
+  {
+    "module": "main_window",
+    "template": "Eski veri kopyalama kontrolü başarısız: {}"
+  },
+  {
+    "module": "main_window",
+    "template": "Eski veriler yeni veri klasörüne kopyalandı: {}"
+  },
+  {
+    "module": "ui.dashboard_page",
+    "template": "Proje Seçildi {}"
+  },
+  {
+    "module": "ui.dashboard_page",
+    "template": "Proje seçilmedi"
+  },
+  {
+    "module": "ui.dashboard_page",
+    "template": "Prompt Generator açılamadı: {}"
+  },
+  {
+    "module": "ui.text_editor_dialog",
+    "template": "Tekrar çeviri sağlayıcısı: id={}, tür={}"
+  }
+]

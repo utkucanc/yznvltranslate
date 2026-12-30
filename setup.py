@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 
 ------------------------------------------------------------------------------
@@ -13,12 +12,12 @@ KULLANIM KOMUTLARI:
 
 2. Taşınabilir ZIP Paketi (Portable ZIP Archive):
    python setup.py portable   (veya python setup.py zip)
-   -> Çıktı: dist/NovelCeviriAraci-3.2.0-Portable.zip
+   -> Çıktı: dist/NovelCeviriAraci-3.3.0-Portable.zip
    -> build işlemini tamamlar ve klasörü otomatik olarak tek bir ZIP dosyası yapar.
 
 3. Windows Kurulum Dosyası (.msi Setup Installer):
    python setup.py bdist_msi
-   -> Çıktı: dist/NovelCeviriAraci-3.2.0-win64.msi
+   -> Çıktı: dist/NovelCeviriAraci-3.3.0-win64.msi
    -> Windows Program Files içerisine kurulum yapar.
    -> Masaüstü ve Başlat Menüsü'ne kısayol ekler.
    -> Program Ekle/Kaldır'a simgesiyle birlikte kaydolur.
@@ -47,22 +46,22 @@ PYTHON KURULU OLMAYAN SİSTEMLER İÇİN ÖNEMLİ PARAMETRELER:
 ==============================================================================
 """
 
-import sys
+import importlib.util
 import os
 import shutil
-import importlib.util
+import sys
 
 # Windows konsolunda Türkçe karakterlerin düzgün görünmesi için UTF-8 ayarı
 if sys.stdout and hasattr(sys.stdout, "reconfigure"):
     try:
         sys.stdout.reconfigure(encoding="utf-8")
-    except Exception:
+    except Exception:  # noqa: S110  # konsol
         pass
 
 # --- Bilgilendirme ve Yardım Metni ---
 HELP_BANNER = """
 ======================================================================
-  Novel Çeviri Aracı (v3.2.0) - cx_Freeze Dağıtım Sistemi
+  Novel Çeviri Aracı (v3.3.0) - cx_Freeze Dağıtım Sistemi
 ======================================================================
 Komutlar:
   1. python setup.py build         -> Taşınabilir klasör (Portable)
@@ -99,9 +98,10 @@ elif "zip" in sys.argv:
         sys.argv.append("build")
 
 # --- cx_Freeze ve Modüller ---
-from cx_Freeze import setup, Executable
-
 import re as _re
+
+from cx_Freeze import Executable, setup
+
 with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "version.py"), "r", encoding="utf-8") as _vf:
     _ver_match = _re.search(r'^__version__\s*=\s*["\']([^"\']+)["\']', _vf.read(), _re.MULTILINE)
 if not _ver_match:
@@ -287,7 +287,7 @@ try:
 
     # qt_material tema kaynak dosyaları
     try:
-        import PySide6  # qt_material'den önce import edilmeli
+        import PySide6  # noqa: F401  # qt_material'den önce import edilmeli
         import qt_material
         qt_material_dir = qt_material.__path__[0]
         add_file_if_exists(qt_material_dir, "qt_material")

@@ -1,10 +1,13 @@
-from core.localization import tr_log
-import os
-import json
-import re
 import datetime
+import json
+import os
+import re
+
 from PySide6.QtCore import QThread, Signal
+
+from core.localization import tr_log
 from logger import app_logger
+
 
 class JsonOutputWorker(QThread):
     finished = Signal()
@@ -50,7 +53,7 @@ class JsonOutputWorker(QThread):
                     if match:
                         chapter_no = str(int(match.group(0)))
                     words = first_line.split()[:3]
-                    if any(('Bölüm' in word or 'bölüm' in word.lower() for word in words)):
+                    if any('Bölüm' in word or 'bölüm' in word.lower() for word in words):
                         content_title = first_line
                     else:
                         content_title = 'Bölüm ' + chapter_no

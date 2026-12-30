@@ -6,16 +6,26 @@ Frameless, ekranda ortalanmış ve dark_theme renk paletiyle uyumlu özel açıl
 """
 
 import os
-from PySide6.QtCore import Qt, QRectF
+
+from PySide6.QtCore import QRectF, Qt
+from PySide6.QtGui import QColor, QPainter, QPainterPath, QPixmap
 from PySide6.QtWidgets import (
-    QWidget, QLabel, QVBoxLayout, QHBoxLayout, QProgressBar,
-    QFrame, QGraphicsDropShadowEffect
+    QFrame,
+    QGraphicsDropShadowEffect,
+    QHBoxLayout,
+    QLabel,
+    QProgressBar,
+    QVBoxLayout,
+    QWidget,
 )
-from PySide6.QtGui import QPixmap, QPainter, QPainterPath, QColor
 
 from ui.dark_theme import (
-    BG_PANEL, BG_PANEL2, BORDER, TEXT_MAIN, TEXT_DIM, TEXT_FAINT,
-    ACCENT_BLUE
+    ACCENT_BLUE,
+    BG_PANEL,
+    BG_PANEL2,
+    BORDER,
+    TEXT_DIM,
+    TEXT_MAIN,
 )
 
 

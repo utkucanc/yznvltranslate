@@ -1,11 +1,14 @@
 import os
+
 import pytest
+
 from core.path_resolver import (
     get_project_dir,
     get_subfolder_path,
     is_old_project_structure,
     migrate_project_structure,
 )
+
 
 @pytest.mark.unit
 def test_get_project_dir_new_structure(temp_dir):

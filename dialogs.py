@@ -1,17 +1,6 @@
-import sys
 import os
-import configparser
-from PySide6.QtWidgets import (
-    QDialog, QLineEdit, QFormLayout, QDialogButtonBox, 
-    QMessageBox, QLabel, QApplication, QTextEdit, QListWidget, 
-    QVBoxLayout, QHBoxLayout, QPushButton, QComboBox, QInputDialog,
-    QSpinBox, QCheckBox, QGroupBox, QSplitter, QWidget, QProgressBar
-)
-from PySide6.QtGui import QIntValidator, QFont, QIcon, QAction
-from PySide6.QtCore import Qt, QThread, Signal, QObject, QSize
-from logger import app_logger
-from core.localization import tr
 
+from core.localization import tr
 
 # ui/ paketine taşınan sınıflar burada da erişilebilir kalır.
 # Eski "from dialogs import X" çağrıları kırılmaz.
@@ -46,16 +35,31 @@ def load_files_to_combo(combobox, subfolder):
                     content = file.read().strip()
                 # Item text: Dosya Adı, Item Data: Dosya İçeriği
                 combobox.addItem(f.replace('.txt', ''), content)
-            except Exception:
-                pass
+            except Exception as e:
+                from logger import app_logger
+                app_logger.debug(f'ComboBox metin dosyası okunamadı: {type(e).__name__}')
 
 
 
 # --- Re-exports (SRP Update) ---
-from ui.gemini_version_dialog import GeminiVersionDialog
 from ui.api_key_editor_dialog import ApiKeyEditorDialog
+from ui.gemini_version_dialog import GeminiVersionDialog
+from ui.mcp_server_dialog import MCPServerDialog
 from ui.new_project_dialog import NewProjectDialog
 from ui.project_settings_dialog import ProjectSettingsDialog
 from ui.prompt_editor_dialog import PromptEditorDialog
-from ui.mcp_server_dialog import MCPServerDialog
 from ui.terminology_dialog import TerminologyDialog
+
+__all__ = [
+    "ApiKeyEditorDialog",
+    "AppSettingsDialog",
+    "FilePreviewDialog",
+    "GeminiVersionDialog",
+    "MCPServerDialog",
+    "NewProjectDialog",
+    "ProjectSettingsDialog",
+    "PromptEditorDialog",
+    "TerminologyDialog",
+    "get_config_path",
+    "load_files_to_combo",
+]

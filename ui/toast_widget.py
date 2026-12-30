@@ -6,11 +6,16 @@ native bildirime tıklandığında python.exe yeniden başlatılır
 ve konsol penceresi açılır; bu davranış Qt sinyalleriyle engellenemez.
 """
 
+from PySide6.QtCore import QEasingCurve, QPropertyAnimation, Qt, QTimer
 from PySide6.QtWidgets import (
-    QFrame, QVBoxLayout, QHBoxLayout,
-    QLabel, QPushButton, QApplication, QGraphicsOpacityEffect
+    QApplication,
+    QFrame,
+    QGraphicsOpacityEffect,
+    QHBoxLayout,
+    QLabel,
+    QPushButton,
+    QVBoxLayout,
 )
-from PySide6.QtCore import Qt, QTimer, QPropertyAnimation, QEasingCurve
 
 
 class _ToastWidget(QFrame):

@@ -9,20 +9,51 @@ ThemeManagerDialog — Kapsamlı tema yöneticisi diyalog penceresi.
   - TreeView ile tema kategorileri ve token'ları göster ve düzenle
   - Canlı önizleme kartı (renk değişikliklerini anında yansıtır)
 """
-from core.localization import tr_log
 import os
-import copy
-from PySide6.QtWidgets import QDialog, QVBoxLayout, QHBoxLayout, QSplitter, QWidget, QLabel, QPushButton, QListWidget, QListWidgetItem, QTreeWidget, QTreeWidgetItem, QLineEdit, QColorDialog, QFileDialog, QMessageBox, QFrame, QScrollArea, QGroupBox, QFormLayout, QDialogButtonBox, QInputDialog, QSizePolicy, QApplication
-from PySide6.QtGui import QFont, QColor, QIcon, QPainter, QPixmap
-from PySide6.QtCore import Qt, Signal, QSize
+
+from PySide6.QtCore import Qt, Signal
+from PySide6.QtGui import QColor, QFont, QIcon, QPixmap
+from PySide6.QtWidgets import (
+    QColorDialog,
+    QDialog,
+    QFileDialog,
+    QFormLayout,
+    QFrame,
+    QGroupBox,
+    QHBoxLayout,
+    QInputDialog,
+    QLabel,
+    QLineEdit,
+    QListWidget,
+    QListWidgetItem,
+    QMessageBox,
+    QPushButton,
+    QSizePolicy,
+    QSplitter,
+    QTreeWidget,
+    QTreeWidgetItem,
+    QVBoxLayout,
+    QWidget,
+)
+
+from core.localization import tr, tr_log
+from core.theme_engine import (
+    BUILTIN_THEMES,
+    DEFAULT_DARK_TOKENS,
+    delete_theme,
+    export_theme,
+    import_theme,
+    list_themes,
+    load_theme_tokens,
+    save_custom_theme,
+)
 from logger import app_logger
-from core.theme_engine import list_themes, load_theme_tokens, save_custom_theme, delete_theme, export_theme, import_theme, tokens_to_qss, BUILTIN_THEMES, DEFAULT_DARK_TOKENS
-from core.localization import tr
+
 CATEGORY_META = {'general': ('theme_manager.cat_general', '🌐 Genel', {'background': ('theme_manager.token_background', 'Arka Plan'), 'text_color': ('theme_manager.token_text_color', 'Metin Rengi'), 'font_family': ('theme_manager.token_font_family', 'Font Ailesi'), 'font_size': ('theme_manager.token_font_size', 'Font Boyutu'), 'border_color': ('theme_manager.token_border_color', 'Kenarlık Rengi'), 'border_radius': ('theme_manager.token_border_radius', 'Köşe Yarıçapı')}), 'buttons': ('theme_manager.cat_buttons', '🔘 Butonlar', {'btn_success_bg': ('theme_manager.token_btn_success_bg', 'Başarılı — Arka Plan'), 'btn_success_hover': ('theme_manager.token_btn_success_hover', 'Başarılı — Üzerine Gelme'), 'btn_primary_bg': ('theme_manager.token_btn_primary_bg', 'Birincil — Arka Plan'), 'btn_primary_hover': ('theme_manager.token_btn_primary_hover', 'Birincil — Üzerine Gelme'), 'btn_stop_bg': ('theme_manager.token_btn_stop_bg', 'Durdur — Arka Plan'), 'btn_stop_hover': ('theme_manager.token_btn_stop_hover', 'Durdur — Üzerine Gelme'), 'btn_purple_bg': ('theme_manager.token_btn_purple_bg', 'Mor — Arka Plan'), 'btn_purple_hover': ('theme_manager.token_btn_purple_hover', 'Mor — Üzerine Gelme'), 'btn_teal_bg': ('theme_manager.token_btn_teal_bg', 'Teal — Arka Plan'), 'btn_teal_hover': ('theme_manager.token_btn_teal_hover', 'Teal — Üzerine Gelme'), 'btn_info_bg': ('theme_manager.token_btn_info_bg', 'Bilgi — Arka Plan'), 'btn_info_hover': ('theme_manager.token_btn_info_hover', 'Bilgi — Üzerine Gelme'), 'btn_steel_bg': ('theme_manager.token_btn_steel_bg', 'Çelik — Arka Plan'), 'btn_steel_hover': ('theme_manager.token_btn_steel_hover', 'Çelik — Üzerine Gelme'), 'btn_ocean_bg': ('theme_manager.token_btn_ocean_bg', 'Okyanus — Arka Plan'), 'btn_ocean_hover': ('theme_manager.token_btn_ocean_hover', 'Okyanus — Üzerine Gelme'), 'btn_brown_bg': ('theme_manager.token_btn_brown_bg', 'Kahverengi — Arka Plan'), 'btn_brown_hover': ('theme_manager.token_btn_brown_hover', 'Kahverengi — Üzerine Gelme'), 'btn_deep_purple_bg': ('theme_manager.token_btn_deep_purple_bg', 'Koyu Mor — Arka Plan'), 'btn_deep_purple_hover': ('theme_manager.token_btn_deep_purple_hover', 'Koyu Mor — Üzerine Gelme'), 'btn_pink_bg': ('theme_manager.token_btn_pink_bg', 'Pembe — Arka Plan'), 'btn_pink_hover': ('theme_manager.token_btn_pink_hover', 'Pembe — Üzerine Gelme'), 'btn_padding': ('theme_manager.token_btn_padding', 'İç Boşluk'), 'btn_max_height': ('theme_manager.token_btn_max_height', 'Maksimum Yükseklik')}), 'inputs': ('theme_manager.cat_inputs', '✏️ Giriş Alanları', {'input_bg': ('theme_manager.token_input_bg', 'Arka Plan'), 'input_text': ('theme_manager.token_input_text', 'Metin Rengi'), 'input_border': ('theme_manager.token_input_border', 'Kenarlık'), 'input_focus_border': ('theme_manager.token_input_focus_border', 'Odak Kenarlığı'), 'input_focus_bg': ('theme_manager.token_input_focus_bg', 'Odak Arka Planı'), 'selection_bg': ('theme_manager.token_selection_bg', 'Seçim Arka Planı'), 'selection_text': ('theme_manager.token_selection_text', 'Seçim Metin Rengi')}), 'table': ('theme_manager.cat_table', '📊 Tablo', {'table_bg': ('theme_manager.token_table_bg', 'Arka Plan'), 'table_text': ('theme_manager.token_table_text', 'Metin Rengi'), 'table_grid': ('theme_manager.token_table_grid', 'Izgara Rengi'), 'table_border': ('theme_manager.token_table_border', 'Kenarlık'), 'table_selected': ('theme_manager.token_table_selected', 'Seçim Rengi'), 'table_alt_bg': ('theme_manager.token_table_alt_bg', 'Alternatif Satır'), 'header_bg': ('theme_manager.token_header_bg', 'Başlık Arka Planı'), 'header_text': ('theme_manager.token_header_text', 'Başlık Metin Rengi')}), 'list': ('theme_manager.cat_list', '📋 Liste', {'list_bg': ('theme_manager.token_list_bg', 'Arka Plan'), 'list_text': ('theme_manager.token_list_text', 'Metin Rengi'), 'list_border': ('theme_manager.token_list_border', 'Kenarlık'), 'list_selected': ('theme_manager.token_list_selected', 'Seçim Arka Planı'), 'list_sel_text': ('theme_manager.token_list_sel_text', 'Seçim Metin Rengi'), 'list_hover': ('theme_manager.token_list_hover', 'Üzerine Gelme')}), 'progress': ('theme_manager.cat_progress', '⏳ İlerleme Çubuğu', {'progress_bg': ('theme_manager.token_progress_bg', 'Arka Plan'), 'progress_grad_start': ('theme_manager.token_progress_grad_start', 'Gradient Başlangıç'), 'progress_grad_mid1': ('theme_manager.token_progress_grad_mid1', 'Gradient Orta-1'), 'progress_grad_mid2': ('theme_manager.token_progress_grad_mid2', 'Gradient Orta-2'), 'progress_grad_end': ('theme_manager.token_progress_grad_end', 'Gradient Bitiş'), 'progress_height': ('theme_manager.token_progress_height', 'Yükseklik')}), 'tabs': ('theme_manager.cat_tabs', '📑 Sekmeler', {'tab_bg': ('theme_manager.token_tab_bg', 'Pasif Sekme Arka Plan'), 'tab_text': ('theme_manager.token_tab_text', 'Pasif Sekme Metin'), 'tab_active_start': ('theme_manager.token_tab_active_start', 'Aktif Sekme Gradient Baş.'), 'tab_active_end': ('theme_manager.token_tab_active_end', 'Aktif Sekme Gradient Bit.'), 'tab_active_text': ('theme_manager.token_tab_active_text', 'Aktif Sekme Metin'), 'tab_hover_bg': ('theme_manager.token_tab_hover_bg', 'Üzerine Gelme'), 'pane_bg': ('theme_manager.token_pane_bg', 'Panel Arka Planı'), 'pane_border': ('theme_manager.token_pane_border', 'Panel Kenarlığı')}), 'scrollbar': ('theme_manager.cat_scrollbar', '↕️ Kaydırma Çubuğu', {'scrollbar_bg': ('theme_manager.token_scrollbar_bg', 'Arka Plan'), 'scrollbar_handle': ('theme_manager.token_scrollbar_handle', 'Tutamaç'), 'scrollbar_hover': ('theme_manager.token_scrollbar_hover', 'Tutamaç Üzerine Gelme'), 'scrollbar_width': ('theme_manager.token_scrollbar_width', 'Genişlik')}), 'menubar': ('theme_manager.cat_menubar', '🗂️ Menü Çubuğu', {'menubar_bg': ('theme_manager.token_menubar_bg', 'Menü Çubuğu Arka Planı'), 'menubar_text': ('theme_manager.token_menubar_text', 'Menü Çubuğu Metni'), 'menu_bg': ('theme_manager.token_menu_bg', 'Menü Arka Planı'), 'menu_text': ('theme_manager.token_menu_text', 'Metin Rengi'), 'menu_selected': ('theme_manager.token_menu_selected', 'Seçili Öğe Arka Planı'), 'menu_sel_text': ('theme_manager.token_menu_sel_text', 'Seçili Öğe Metni'), 'menu_border': ('theme_manager.token_menu_border', 'Menü Kenarlığı')}), 'statusbar': ('theme_manager.cat_statusbar', '📌 Durum Çubuğu', {'statusbar_bg': ('theme_manager.token_statusbar_bg', 'Arka Plan'), 'statusbar_text': ('theme_manager.token_statusbar_text', 'Metin Rengi'), 'statusbar_border': ('theme_manager.token_statusbar_border', 'Üst Kenarlık')}), 'groupbox': ('theme_manager.cat_groupbox', '📦 Grup Kutusu', {'groupbox_border': ('theme_manager.token_groupbox_border', 'Kenarlık'), 'groupbox_title': ('theme_manager.token_groupbox_title', 'Başlık Rengi')})}
 COLOR_KEYS = {k for cat_data in CATEGORY_META.values() for k in cat_data[2].keys() if not k.endswith(('_padding', '_height', '_width', '_size', '_family', '_radius'))}
 
 def _is_color_key(key: str) -> bool:
-    return not any((key.endswith(sfx) for sfx in ('_padding', '_height', '_width', '_font_size', '_font_family', 'border_radius', 'font_size', 'font_family', 'btn_padding', 'btn_max_height', 'progress_height', 'scrollbar_width')))
+    return not any(key.endswith(sfx) for sfx in ('_padding', '_height', '_width', '_font_size', '_font_family', 'border_radius', 'font_size', 'font_family', 'btn_padding', 'btn_max_height', 'progress_height', 'scrollbar_width'))
 
 def _color_pixmap(hex_color: str, size: int=16) -> QPixmap:
     """Verilen renk için küçük kare pixmap oluşturur."""
@@ -130,7 +161,7 @@ class PreviewCard(QFrame):
                     qc = QColor(color)
                     if qc.isValid():
                         self._swatches[tag].setStyleSheet(f'background-color: {color}; border: 1px solid #555; border-radius: 4px;')
-                except Exception:
+                except Exception:  # noqa: S110  # tema
                     pass
         self.setStyleSheet(f'background-color: {bg}; border: 1px solid #444; border-radius: 6px;')
         self._mock_label.setStyleSheet(f'color: {txt}; font-size: 9pt;')
@@ -328,7 +359,7 @@ class ThemeManagerDialog(QDialog):
                 if _is_color_key(key) and value.startswith('#'):
                     try:
                         child.setIcon(1, QIcon(_color_pixmap(value, 14)))
-                    except Exception:
+                    except Exception:  # noqa: S110  # tema
                         pass
                 cat_item.addChild(child)
             self.tree.addTopLevelItem(cat_item)
@@ -363,7 +394,7 @@ class ThemeManagerDialog(QDialog):
                 qc = QColor(text)
                 if qc.isValid():
                     self._color_swatch.set_color(text)
-            except Exception:
+            except Exception:  # noqa: S110  # tema
                 pass
 
     def _open_color_picker(self):
@@ -396,8 +427,9 @@ class ThemeManagerDialog(QDialog):
         self.preview_card.update_preview(self._tokens)
         if self._selected_theme == self._current_theme:
             try:
-                from core.theme_engine import tokens_to_qss
                 from PySide6.QtWidgets import QApplication
+
+                from core.theme_engine import tokens_to_qss
                 app = QApplication.instance()
                 if app:
                     app.setStyleSheet(tokens_to_qss(self._tokens))
@@ -418,7 +450,7 @@ class ThemeManagerDialog(QDialog):
                         if _is_color_key(key) and value.startswith('#'):
                             try:
                                 child.setIcon(1, QIcon(_color_pixmap(value, 14)))
-                            except Exception:
+                            except Exception:  # noqa: S110  # tema
                                 pass
                         return
 

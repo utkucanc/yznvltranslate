@@ -1,17 +1,25 @@
-from core.localization import tr_log
-import sys
 import os
-import configparser
-from PySide6.QtWidgets import QDialog, QLineEdit, QFormLayout, QDialogButtonBox, QMessageBox, QLabel, QApplication, QTextEdit, QListWidget, QVBoxLayout, QHBoxLayout, QPushButton, QComboBox, QInputDialog, QSpinBox, QCheckBox, QGroupBox, QSplitter, QWidget, QProgressBar
-from PySide6.QtGui import QIntValidator, QFont, QIcon, QAction
-from PySide6.QtCore import Qt, QThread, Signal, QObject, QSize
+
+from PySide6.QtWidgets import (
+    QApplication,
+    QCheckBox,
+    QComboBox,
+    QDialog,
+    QDialogButtonBox,
+    QFormLayout,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QListWidget,
+    QMessageBox,
+    QPushButton,
+    QTextEdit,
+    QVBoxLayout,
+)
+
+from core.localization import tr, tr_log
 from logger import app_logger
-from core.localization import tr
-try:
-    from ui.app_settings_dialog import AppSettingsDialog
-    from ui.file_preview_dialog import FilePreviewDialog
-except ImportError:
-    pass
+
 
 def get_config_path(subfolder):
     """AppConfigs altındaki klasör yollarını döndürür."""
@@ -34,8 +42,9 @@ def load_files_to_combo(combobox, subfolder):
                 with open(file_path, 'r', encoding='utf-8') as file:
                     content = file.read().strip()
                 combobox.addItem(f.replace('.txt', ''), content)
-            except Exception:
-                pass
+            except Exception as e:
+                from logger import app_logger
+                app_logger.debug(f'ComboBox metin dosyası okunamadı: {type(e).__name__}')
 
 class MCPServerDialog(QDialog):
     """MCP Sunucu Yönetim Paneli — Endpoint ekleme, düzenleme, silme ve anahtar yönetimi."""
@@ -129,27 +138,61 @@ class MCPServerDialog(QDialog):
         self.model_input.setVisible(not is_gemini)
         self.url_input.setVisible(not is_gemini)
 
+    def _resolve_gemini_api_key_for_models(self) -> str:
+        """Gemini model listesini çekmek için keyring/endpoint/dosya üzerinden geçerli ilk anahtarı çözer."""
+        from core.llm_provider import load_api_keys, load_endpoints
+        from core.secret_store import get_secret, is_placeholder
+
+        if hasattr(self, 'keys_edit'):
+            for line in self.keys_edit.toPlainText().splitlines():
+                stripped = line.strip()
+                if stripped and not is_placeholder(stripped):
+                    return stripped
+
+        for ep in load_endpoints().get('endpoints', []):
+            if ep.get('type') == 'gemini' and ep.get('id'):
+                keys = load_api_keys(ep['id'])
+                if keys:
+                    return keys[0]
+
+        mcp_keys_folder = get_config_path('APIKeys/MCP')
+        if os.path.exists(mcp_keys_folder):
+            for fname in sorted(os.listdir(mcp_keys_folder)):
+                if fname.endswith('.txt'):
+                    keys = load_api_keys(os.path.splitext(fname)[0])
+                    if keys:
+                        return keys[0]
+
+        api_keys_folder = get_config_path('APIKeys')
+        if os.path.exists(api_keys_folder):
+            for fname in sorted(os.listdir(api_keys_folder)):
+                if fname.endswith('.txt'):
+                    name = os.path.splitext(fname)[0]
+                    val = get_secret(f'apikey:{name}')
+                    if val and not is_placeholder(val):
+                        return val.strip()
+                    fpath = os.path.join(api_keys_folder, fname)
+                    try:
+                        with open(fpath, 'r', encoding='utf-8') as f:
+                            raw = next((ln.strip() for ln in f if ln.strip()), '')
+                        if raw and not is_placeholder(raw):
+                            return raw
+                    except Exception:
+                        pass
+        return ''
+
     def _populate_gemini_models(self):
         """Gemini model listesini API'den veya varsayılan listeden doldurur."""
         models = []
         try:
             from google import genai
-            keys_folder = get_config_path('APIKeys/MCP')
-            if os.path.exists(keys_folder):
-                api_keys = [f for f in os.listdir(keys_folder) if f.endswith('.txt')]
-                if api_keys:
-                    key_path = os.path.join(keys_folder, api_keys[0])
-                    with open(key_path, 'r', encoding='utf-8') as f:
-                        content = f.read()
-                    api_key = next((line.strip() for line in content.splitlines() if line.strip()), '')
-                    if api_key:
-                        client = genai.Client(api_key=api_key)
-                        print(f'Client Cevabı: {client}')
-                        print(f'Client Modelleri: {client.models.list()}')
-                        for m in client.models.list():
-                            if 'generateContent' in m.supported_actions:
-                                name = m.name.replace('models/', '')
-                                models.append(name)
+            api_key = self._resolve_gemini_api_key_for_models()
+            if api_key:
+                client = genai.Client(api_key=api_key)
+                for m in client.models.list():
+                    if 'generateContent' in m.supported_actions:
+                        name = m.name.replace('models/', '')
+                        models.append(name)
         except Exception as e:
             app_logger.debug(tr_log('ui.mcp_server_dialog', 204, f'Gemini model listesi alınamadı (MCP): {e}'))
         if not models:
@@ -168,7 +211,7 @@ class MCPServerDialog(QDialog):
             QMessageBox.warning(self, tr('new_project.msg_warning_title', 'Uyarı'), tr('mcp_server.msg_no_keys_found', 'API Editöründe kayıtlı anahtar bulunamadı.'))
             return
         key_names = [f.replace('.txt', '') for f in key_files]
-        from PySide6.QtWidgets import QListWidget, QListWidgetItem
+        from PySide6.QtWidgets import QListWidget
         dlg = QDialog(self)
         dlg.setWindowTitle(tr('mcp_server.dlg_select_api_title', 'API Anahtarı Seç'))
         dlg.resize(350, 300)
@@ -304,7 +347,7 @@ class MCPServerDialog(QDialog):
             base_url = self.url_input.text().strip() or None
         new_ep = {'id': ep_id, 'name': ep_name, 'type': ep_type, 'model_id': model_id, 'base_url': base_url, 'use_key_rotation': self.rotation_check.isChecked(), 'headers': headers}
         try:
-            from core.llm_provider import load_endpoints, save_endpoints, save_api_keys
+            from core.llm_provider import load_endpoints, save_api_keys, save_endpoints
             data = load_endpoints()
             endpoints = data.get('endpoints', [])
             found = False
@@ -385,14 +428,16 @@ class MCPServerDialog(QDialog):
             model_id = self.model_input.text().strip()
             base_url = self.url_input.text().strip() or None
         try:
-            from core.llm_provider import LLMProvider
             import json as _json
+
+            from core.llm_provider import LLMProvider
             headers = {}
             if self.headers_input.text().strip():
                 try:
                     headers = _json.loads(self.headers_input.text().strip())
-                except Exception:
-                    pass
+                except Exception as e:
+                    from logger import app_logger
+                    app_logger.debug(f'MCP headers JSON ayrıştırılamadı: {type(e).__name__}')
             ep_config = {'id': ep_id, 'name': self.name_input.text().strip(), 'type': ep_type, 'model_id': model_id, 'base_url': base_url, 'use_key_rotation': False, 'headers': headers}
             provider = LLMProvider(endpoint=ep_config, api_key=test_key)
             (success, message) = provider.test_connection()

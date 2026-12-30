@@ -8,17 +8,26 @@ Kullanım:
         # ... işlemi başlat
 """
 
-import os
 import configparser
-from PySide6.QtWidgets import (
-    QDialog, QVBoxLayout, QHBoxLayout, QFormLayout,
-    QLabel, QPushButton, QSpinBox, QDialogButtonBox,
-    QGroupBox, QCheckBox
-)
+import os
+
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QFont
+from PySide6.QtWidgets import (
+    QCheckBox,
+    QDialog,
+    QFormLayout,
+    QGroupBox,
+    QHBoxLayout,
+    QLabel,
+    QPushButton,
+    QSpinBox,
+    QVBoxLayout,
+)
+
 from core.localization import tr
 from core.path_resolver import get_subfolder_path
+
 
 def _get_chapter_count(project_path: str) -> int:
     """Projenin dwnld klasöründeki txt dosyası sayısını (bölüm sayısı) döndürür."""
@@ -58,8 +67,9 @@ def _get_ml_max_tokens() -> int:
             with open(settings_path, "r", encoding="utf-8") as f:
                 data = json.load(f)
             return int(data.get("ml_max_tokens", 450000))
-    except Exception:
-        pass
+    except Exception as e:
+        from logger import app_logger
+        app_logger.debug(f'ml_max_tokens ayarı okunamadı: {type(e).__name__}')
     return 450000
 
 

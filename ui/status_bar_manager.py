@@ -2,8 +2,9 @@
 StatusBarManager — Uygulama alt bilgi barı oluşturucu ve güncelleyici.
 """
 
-from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton
 from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton
+
 from core.localization import tr
 
 

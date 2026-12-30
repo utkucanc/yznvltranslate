@@ -6,12 +6,20 @@ Tam editörde açma butonu sunar.
 """
 
 import os
-from PySide6.QtWidgets import (
-    QDialog, QVBoxLayout, QHBoxLayout, QTextEdit, QLabel,
-    QPushButton, QFrame, QSizePolicy
-)
-from PySide6.QtGui import QFont
+
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QFont
+from PySide6.QtWidgets import (
+    QDialog,
+    QFrame,
+    QHBoxLayout,
+    QLabel,
+    QPushButton,
+    QSizePolicy,
+    QTextEdit,
+    QVBoxLayout,
+)
+
 from core.localization import tr
 
 
@@ -20,7 +28,7 @@ class FilePreviewDialog(QDialog):
 
     PREVIEW_CHARS = 6000  # Gösterilecek max karakter
 
-    def __init__(self, file_path: str, parent=None, project_path: str = None):
+    def __init__(self, file_path: str, parent=None, project_path: str | None = None):
         super().__init__(parent)
         self.file_path = file_path
         self.project_path = project_path

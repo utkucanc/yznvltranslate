@@ -1,26 +1,16 @@
-import sys
-import os
 import configparser
+import os
+
 from PySide6.QtWidgets import (
-    QDialog, QLineEdit, QFormLayout, QDialogButtonBox, 
-    QMessageBox, QLabel, QApplication, QTextEdit, QListWidget, 
-    QVBoxLayout, QHBoxLayout, QPushButton, QComboBox, QInputDialog,
-    QSpinBox, QCheckBox, QGroupBox, QSplitter, QWidget, QProgressBar
+    QComboBox,
+    QDialog,
+    QDialogButtonBox,
+    QLabel,
+    QMessageBox,
+    QVBoxLayout,
 )
-from PySide6.QtGui import QIntValidator, QFont, QIcon, QAction
-from PySide6.QtCore import Qt, QThread, Signal, QObject, QSize
-from logger import app_logger
+
 from core.localization import tr
-
-# --- V2.1.0 Geriye Uyumluluk Re-export'lar ---
-# ui/ paketine taşınan sınıflar burada da erişilebilir kalır.
-# Eski "from dialogs import X" çağrıları kırılmaz.
-try:
-    from ui.app_settings_dialog import AppSettingsDialog
-    from ui.file_preview_dialog import FilePreviewDialog
-except ImportError:
-    pass  # ui paketi henüz mevcut değilse sessizce geç
-
 
 
 # --- Yardımcı Fonksiyonlar ---
@@ -46,8 +36,9 @@ def load_files_to_combo(combobox, subfolder):
                     content = file.read().strip()
                 # Item text: Dosya Adı, Item Data: Dosya İçeriği
                 combobox.addItem(f.replace('.txt', ''), content)
-            except Exception:
-                pass
+            except Exception as e:
+                from logger import app_logger
+                app_logger.debug(f'ComboBox model dosyası okunamadı: {type(e).__name__}')
 
 
 class GeminiVersionDialog(QDialog):
@@ -68,6 +59,7 @@ class GeminiVersionDialog(QDialog):
         models = []
         try:
             from google import genai
+
             from core.secret_store import get_secret, is_placeholder
             keys_folder = get_config_path("APIKeys")
             if os.path.exists(keys_folder):

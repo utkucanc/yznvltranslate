@@ -3,11 +3,8 @@ import os
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
-import pytest
-
 from core.path_resolver import (
     get_config_path,
-    get_subfolder_path,
     get_terminology_path,
     resolve_project_path,
 )

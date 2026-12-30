@@ -70,9 +70,9 @@ def test_main_dialogs_smoke(qapp, tmp_path, monkeypatch):
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("USERPROFILE", str(tmp_path))
 
-    from ui.new_project_dialog import NewProjectDialog
-    from ui.free_translators_dialog import FreeTranslatorsDialog
     from ui.app_settings_dialog import AppSettingsDialog
+    from ui.free_translators_dialog import FreeTranslatorsDialog
+    from ui.new_project_dialog import NewProjectDialog
 
     for dlg_cls in (NewProjectDialog, FreeTranslatorsDialog, AppSettingsDialog):
         dlg = dlg_cls()

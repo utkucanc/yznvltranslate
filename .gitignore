@@ -160,3 +160,4 @@ AppConfigs/app.log.1
 /AppConfigs/APIKeys
 /AppConfigs/Promts
 AppConfigs/APIKeys/MCP/default_gemini.txt
+tests/data/fulltext.txt

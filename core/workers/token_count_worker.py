@@ -1,10 +1,13 @@
+import copy
+import os
+
+from PySide6.QtCore import QObject, Signal
+
 from core.localization import tr_log
 from core.path_resolver import get_subfolder_path
-import os
-import copy
-from PySide6.QtCore import QObject, Signal
-from logger import app_logger
 from core.workers.token_counter import count_tokens_in_file
+from logger import app_logger
+
 
 class TokenCountWorker(QObject):
     finished = Signal(dict)

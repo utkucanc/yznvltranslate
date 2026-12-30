@@ -5,28 +5,44 @@ Sol: Proje listesi (mevcut QListWidget) + istatistik kartları + araç çubuğu
 Sağ: Project Details paneli (seçili projenin config.ini'si)
 """
 
-import os
 import configparser
+import os
 
-from PySide6.QtWidgets import (
-    QWidget, QScrollArea, QVBoxLayout, QHBoxLayout,
-    QLabel, QPushButton, QLineEdit, QFrame, QProgressBar,
-    QSizePolicy
-)
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QFont
+from PySide6.QtWidgets import (
+    QFrame,
+    QHBoxLayout,
+    QLabel,
+    QProgressBar,
+    QPushButton,
+    QScrollArea,
+    QSizePolicy,
+    QVBoxLayout,
+    QWidget,
+)
 
-from ui.dark_theme import (
-    BG_PANEL, BG_PANEL2, BORDER, TEXT_MAIN, TEXT_DIM, TEXT_FAINT,
-    ACCENT_BLUE, ACCENT_GREEN, ACCENT_ORANGE, ACCENT_PURPLE,
-    ACCENT_RED, ACCENT_CYAN
-)
-from core.localization import tr
 from core.app_paths import get_appconfigs_file, get_data_root
+from core.localization import tr
 from core.path_resolver import (
-    get_subfolder_path, get_project_dir, get_config_path, resolve_project_path,
-    is_old_project_structure, migrate_project_structure
+    get_config_path,
+    get_project_dir,
+    get_subfolder_path,
+    is_old_project_structure,
+    migrate_project_structure,
+    resolve_project_path,
 )
+from ui.dark_theme import (
+    ACCENT_BLUE,
+    ACCENT_GREEN,
+    ACCENT_ORANGE,
+    BG_PANEL2,
+    BORDER,
+    TEXT_DIM,
+    TEXT_FAINT,
+    TEXT_MAIN,
+)
+
 
 # ------------------------------------------------------------------
 # Yardımcılar
@@ -51,7 +67,7 @@ def _dot(color: str, size: int = 8) -> QLabel:
     return d
 
 
-def _stat_card(title: str, value: str, color: str = None) -> QFrame:
+def _stat_card(title: str, value: str, color: str | None = None) -> QFrame:
     f = QFrame()
     f.setObjectName("statCard")
     lay = QVBoxLayout(f)
@@ -197,7 +213,7 @@ def _build_project_details_panel(win) -> QFrame:
     return frame
 
 
-def _populate_project_details(win, frame: QFrame, project_name: str = None):
+def _populate_project_details(win, frame: QFrame, project_name: str | None = None):
     """Panel içeriğini temizler ve yeniden doldurur."""
     # Mevcut layout'u ve çocuk bileşenleri temizle
     if frame.layout() is not None:
@@ -458,8 +474,9 @@ def _count_projects():
                     done += 1
                 elif d > 0:
                     active += 1
-    except Exception:
-        pass
+    except Exception as e:
+        from logger import app_logger
+        app_logger.debug(f'Proje durumu sayımı başarısız: {type(e).__name__}')
     return total, active, done
 
 
@@ -485,8 +502,9 @@ def _read_project_meta(project_name: str) -> dict:
         result["async_threads"]        = cfg.get("Features", "async_threads", fallback="3")
         result["batch_enabled"]        = cfg.get("Batch", "batch_enabled", fallback="False")
         result["mcp_endpoint_id"]      = cfg.get("MCP", "endpoint_id", fallback="—")
-    except Exception:
-        pass
+    except Exception as e:
+        from logger import app_logger
+        app_logger.debug(f'Proje config.ini okunamadı: {type(e).__name__}')
     return result
 
 
@@ -511,8 +529,9 @@ def _count_project_files(project_name: str):
             total = sum(1 for f in files if f.get("original_file_name") and f.get("original_file_name") not in ("Orijinali Yok", "N/A"))
             done = sum(1 for f in files if f.get("is_translated") or f.get("translation_status") in ("Çevrildi", "Birleştirildi"))
             return total, done
-    except Exception:
-        pass
+    except Exception as e:
+        from logger import app_logger
+        app_logger.debug(f'SQLite dosya istatistiği okunamadı: {type(e).__name__}')
 
     try:
         dwnld = get_subfolder_path(project_name, "download")
@@ -538,8 +557,9 @@ def _get_recent_files(project_name: str, n: int = 4):
         for fname, mtime in files[:n]:
             dt = datetime.datetime.fromtimestamp(mtime).strftime("%d %b %Y %H:%M")
             result.append((fname, dt))
-    except Exception:
-        pass
+    except Exception as e:
+        from logger import app_logger
+        app_logger.debug(f'Son çevrilen dosyalar listelenemedi: {type(e).__name__}')
     return result
 
 
@@ -553,8 +573,9 @@ def _get_folder_size(path: str) -> int:
                 fp = os.path.join(dirpath, f)
                 if not os.path.islink(fp):
                     total_size += os.path.getsize(fp)
-    except Exception:
-        pass
+    except Exception as e:
+        from logger import app_logger
+        app_logger.debug(f'Klasör boyutu hesaplanamadı: {type(e).__name__}')
     return total_size
 
 
@@ -677,7 +698,7 @@ def _setup_project_list_context_menu(win):
     win.project_list.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
     try:
         win.project_list.customContextMenuRequested.disconnect()
-    except Exception:
+    except Exception:  # noqa: S110  # signal
         pass
     win.project_list.customContextMenuRequested.connect(lambda pos: _show_project_context_menu(win, pos))
 
@@ -691,8 +712,8 @@ def _show_project_context_menu(win, pos):
     base = get_data_root()
     project_path = get_project_dir(base,project_name)
 
-    from PySide6.QtWidgets import QMenu
     from PySide6.QtGui import QAction
+    from PySide6.QtWidgets import QMenu
 
     menu = QMenu(win)
     menu.setStyleSheet(f"""
@@ -733,7 +754,8 @@ def _show_project_context_menu(win, pos):
 
 
 def _open_project_folder(win, path: str):
-    import sys, subprocess
+    import subprocess
+    import sys
     try:
         if not os.path.exists(path):
             from PySide6.QtWidgets import QMessageBox
@@ -752,6 +774,7 @@ def _open_project_folder(win, path: str):
 
 def _export_project_zip(win, project_name: str, project_path: str):
     import zipfile
+
     from PySide6.QtWidgets import QFileDialog, QMessageBox
 
     if not os.path.exists(project_path):

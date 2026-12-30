@@ -1,6 +1,7 @@
+import json
 import os
 import re
-import json
+
 from PySide6.QtCore import QObject, Signal
 
 
@@ -15,8 +16,9 @@ def _get_split_separator() -> str:
             sep = data.get("split_separator", "")
             if sep:
                 return sep
-    except Exception:
-        pass
+    except Exception as e:
+        from logger import app_logger
+        app_logger.debug(f'Bölme ayırıcı ayarı okunamadı: {type(e).__name__}')
     return "## Bölüm - {num} ##"
 
 
@@ -73,6 +75,7 @@ class SplitWorker(QObject):
                 # Bu yüzden 1'den başlatıp 2'şer adım ilerleyeceğiz
                 valid_chunks = list(range(1, len(bolumler), 2))
                 total_chapters = len(valid_chunks)
+                emit_step = max(1, total_chapters // 50)
                 processed = 0
 
                 for i in valid_chunks:
@@ -90,7 +93,8 @@ class SplitWorker(QObject):
                         f.write(bolum_metin)
 
                     processed += 1
-                    self.progress.emit(processed, total_chapters)
+                    if processed == 1 or processed == total_chapters or processed % emit_step == 0:
+                        self.progress.emit(processed, total_chapters)
                     self.file_created.emit(dosya_adi)
 
             else:
@@ -109,6 +113,7 @@ class SplitWorker(QObject):
                     return
 
                 total_chapters = len(bolumler)
+                emit_step = max(1, total_chapters // 50)
                 processed = 0
 
                 for idx, bolum_metin in enumerate(bolumler, start=1):
@@ -125,7 +130,8 @@ class SplitWorker(QObject):
                         f.write(bolum_metin)
 
                     processed += 1
-                    self.progress.emit(processed, total_chapters)
+                    if processed == 1 or processed == total_chapters or processed % emit_step == 0:
+                        self.progress.emit(processed, total_chapters)
                     self.file_created.emit(dosya_adi)
 
             self.finished.emit()

@@ -8,7 +8,7 @@
     "retry_error": "Max retries reached. Progress will stop."
   },
   "main_window": {
-    "title": "Novel Translation Tool V3.2.0",
+    "title": "Novel Translation Tool V3.3.0",
     "projects": "Projects:",
     "search_project_placeholder": "🔍 Search project...",
     "tooltip_clear_search": "Clear search",
@@ -936,7 +936,16 @@
     "placeholder_prompt_not_generated": "Prompt not yet generated...",
     "btn_save_and_use": "💾 Save Selected and Use",
     "progress_generating": "Generating prompt ({name} — {model_id})... This may take 30–60 seconds",
-    "progress_done": "Prompt generation completed!"
+    "progress_done": "Prompt generation completed!",
+    "btn_add_examples": "📄 Add example prompts (optional, max 3)",
+    "btn_clear_examples": "Clear",
+    "label_no_examples": "No examples selected",
+    "dialog_select_examples_title": "Select Example Prompts (Max 3)",
+    "dialog_select_examples_filter": "Text Files (*.txt);;All Files (*)",
+    "msg_max_examples_title": "Example Limit",
+    "msg_max_examples_body": "At most {limit} example files can be selected; the first {limit} will be used.",
+    "msg_secret_warning_title": "Security Warning",
+    "msg_secret_warning_body": "Some selected example files were excluded from context because they contain API-key or secret-like strings:\n{files}"
   },
   "logger": {
     "log_level_changed": "Log level set to {level}.",
@@ -988,6 +997,10 @@
   },
   "translation_ctrl": {
     "status_stopping": "Status: Stopping previous translation...",
+    "status_stopped": "Status: Translation stopped.",
+    "btn_stopping": "Stopping…",
+    "stop_dialog_title": "Stop Translation",
+    "stop_dialog_body": "Are you sure you want to stop the translation?\nAll translated files will be preserved.",
     "stop_timeout_title": "Stop Timeout",
     "missing_keyring_title": "API Key Not Found",
     "missing_keyring_body": "This project's API key was not found in this computer's credential store. The project may have been moved from another computer. Please re-enter the key in Project Settings.",

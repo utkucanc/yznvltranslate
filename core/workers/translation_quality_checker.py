@@ -9,10 +9,12 @@ Kontrol akışı:
   2. Metin benzerlik oranı        → tüm diller (primer, sıfır bağımlılık, eşik >= %80)
   3. langdetect dil tespiti       → Katman 2 tek başına yeterli değilse devreye girer
 """
-from core.localization import tr_log
 import re
 from difflib import SequenceMatcher
+
+from core.localization import tr_log
 from logger import app_logger
+
 try:
     from langdetect import DetectorFactory
     DetectorFactory.seed = 0
@@ -50,7 +52,7 @@ class TranslationQualityChecker:
 
     def _check_langdetect(self) -> bool:
         try:
-            import langdetect
+            import langdetect  # noqa: F401  # Kütüphane varlık kontrolü (try/except ImportError)
             return True
         except ImportError:
             app_logger.warning(tr_log('core.workers.translation_quality_checker', 73, 'langdetect kütüphanesi bulunamadı. Dil tespiti devre dışı kalacak.'))
@@ -100,7 +102,8 @@ class TranslationQualityChecker:
         if len(stripped) < self.min_text_length:
             return False
         try:
-            from langdetect import detect, LangDetectException
+            from langdetect import detect
+
             from core.lang_utils import normalize_lang
             detected = detect(stripped)
             app_logger.debug(tr_log('core.workers.translation_quality_checker', 131, f"langdetect tespiti: '{detected}' (kaynak: '{self.source_lang}')"))

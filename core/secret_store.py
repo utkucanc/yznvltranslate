@@ -14,7 +14,6 @@ import configparser
 import json
 import os
 import sys
-from typing import Optional
 
 from core.localization import tr_log
 from logger import app_logger
@@ -25,12 +24,12 @@ KEYRING_PLACEHOLDER = "__KEYRING__"
 _fallback_warned = False
 
 
-def is_placeholder(value: Optional[str]) -> bool:
+def is_placeholder(value: str | None) -> bool:
     """Verilen değerin keyring yer tutucusu olup olmadığını döndürür."""
     return bool(value and value.strip() == KEYRING_PLACEHOLDER)
 
 
-def _get_base_dir(base_dir: Optional[str] = None) -> str:
+def _get_base_dir(base_dir: str | None = None) -> str:
     if base_dir:
         return base_dir
     from core.app_paths import get_data_root
@@ -100,7 +99,7 @@ def _reset_warning_state_for_tests():
     _fallback_warned = False
 
 
-def _legacy_file_path(name: str, base_dir: Optional[str] = None) -> Optional[str]:
+def _legacy_file_path(name: str, base_dir: str | None = None) -> str | None:
     """
     Bilinen secret adlarını eski düz metin dosya yollarına eşler.
     `apikey:<ad>` -> AppConfigs/APIKeys/<ad>.txt
@@ -126,7 +125,7 @@ def _legacy_file_path(name: str, base_dir: Optional[str] = None) -> Optional[str
     return os.path.join(root, "AppConfigs", "APIKeys", "_fallback", f"{safe}.txt")
 
 
-def _read_legacy_secret(name: str, base_dir: Optional[str] = None) -> Optional[str]:
+def _read_legacy_secret(name: str, base_dir: str | None = None) -> str | None:
     root = _get_base_dir(base_dir)
     if name in ("free:deepl_keys", "free:yandex_keys"):
         settings_path = os.path.join(root, "AppConfigs", "app_settings.json")
@@ -162,7 +161,7 @@ def _read_legacy_secret(name: str, base_dir: Optional[str] = None) -> Optional[s
         return None
 
 
-def _write_legacy_secret(name: str, value: str, base_dir: Optional[str] = None) -> bool:
+def _write_legacy_secret(name: str, value: str, base_dir: str | None = None) -> bool:
     root = _get_base_dir(base_dir)
     if name in ("free:deepl_keys", "free:yandex_keys"):
         settings_path = os.path.join(root, "AppConfigs", "app_settings.json")
@@ -197,7 +196,7 @@ def _write_legacy_secret(name: str, value: str, base_dir: Optional[str] = None) 
         return False
 
 
-def _delete_legacy_secret(name: str, base_dir: Optional[str] = None) -> bool:
+def _delete_legacy_secret(name: str, base_dir: str | None = None) -> bool:
     root = _get_base_dir(base_dir)
     if name in ("free:deepl_keys", "free:yandex_keys"):
         return _write_legacy_secret(name, "[]", base_dir=root)
@@ -213,7 +212,7 @@ def _delete_legacy_secret(name: str, base_dir: Optional[str] = None) -> bool:
     return True
 
 
-def get_secret(name: str, base_dir: Optional[str] = None) -> Optional[str]:
+def get_secret(name: str, base_dir: str | None = None) -> str | None:
     """
     Verilen `name` anahtarı için gizli değeri döndürür.
     Önce keyring'e bakar; keyring yoksa eski dosya yöntemine düşer.
@@ -236,7 +235,7 @@ def get_secret(name: str, base_dir: Optional[str] = None) -> Optional[str]:
     return _read_legacy_secret(name, base_dir=base_dir)
 
 
-def set_secret(name: str, value: str, base_dir: Optional[str] = None) -> bool:
+def set_secret(name: str, value: str, base_dir: str | None = None) -> bool:
     """
     Verilen `name` için gizli değeri saklar.
     Değer boşsa mevcut kaydı siler.
@@ -260,7 +259,7 @@ def set_secret(name: str, value: str, base_dir: Optional[str] = None) -> bool:
     return _write_legacy_secret(name, cleaned, base_dir=base_dir)
 
 
-def delete_secret(name: str, base_dir: Optional[str] = None) -> bool:
+def delete_secret(name: str, base_dir: str | None = None) -> bool:
     """Verilen `name` için saklanan gizli değeri siler."""
     if not name:
         return False
@@ -278,7 +277,7 @@ def delete_secret(name: str, base_dir: Optional[str] = None) -> bool:
     return _delete_legacy_secret(name, base_dir=base_dir)
 
 
-def delete_project_secrets(project_name: str, base_dir: Optional[str] = None) -> list[str]:
+def delete_project_secrets(project_name: str, base_dir: str | None = None) -> list[str]:
     """
     Verilen proje adına tam eşleşen keyring/yedek kayıtlarını siler:
       - project:<ad>:gemini
@@ -317,7 +316,7 @@ def resolve_project_api_key(
     config: configparser.ConfigParser,
     project_name: str,
     provider: str = "llm",
-    base_dir: Optional[str] = None,
+    base_dir: str | None = None,
 ) -> str:
     """
     Bir proje için aktif sağlayıcıya göre API anahtarını çözer.
@@ -360,8 +359,8 @@ def missing_secret_reason(
     config: configparser.ConfigParser,
     project_name: str,
     provider: str = "llm",
-    base_dir: Optional[str] = None,
-) -> Optional[str]:
+    base_dir: str | None = None,
+) -> str | None:
     """
     Proje için API anahtarının neden bulunamadığını belirler:
       - "placeholder_without_secret": `__KEYRING__` yer tutucusu var ancak bu bilgisayarın
@@ -402,8 +401,9 @@ def missing_secret_reason(
                 with open(mcp_file, "r", encoding="utf-8") as f:
                     if is_placeholder(f.read()):
                         return "placeholder_without_secret"
-            except Exception:
-                pass
+            except Exception as e:
+                from logger import app_logger
+                app_logger.debug(f'MCP anahtar dosyası okunamadı: {type(e).__name__}')
         # Yerel/anahtarsız endpoint kontrolü (ör. Ollama / LM Studio)
         try:
             from core.llm_provider import get_endpoint_by_id
@@ -412,8 +412,9 @@ def missing_secret_reason(
                 base_url = (ep.get("base_url") or "").lower()
                 if "localhost" in base_url or "127.0.0.1" in base_url:
                     return None
-        except Exception:
-            pass
+        except Exception as e:
+            from logger import app_logger
+            app_logger.debug(f'MCP localhost kontrolü yapılamadı: {type(e).__name__}')
 
     raw_gemini = config.get("API", "gemini_api_key", fallback="")
     if is_placeholder(raw_gemini):
@@ -427,8 +428,9 @@ def missing_secret_reason(
                 with open(key_file, "r", encoding="utf-8") as f:
                     if is_placeholder(f.read()):
                         return "placeholder_without_secret"
-            except Exception:
-                pass
+            except Exception as e:
+                from logger import app_logger
+                app_logger.debug(f'API anahtar dosyası okunamadı: {type(e).__name__}')
 
     return "not_configured"
 
@@ -439,7 +441,7 @@ def store_project_api_keys(
     api_key_name: str = "",
     deepl_api: str = "",
     yandex_api: str = "",
-    base_dir: Optional[str] = None,
+    base_dir: str | None = None,
 ) -> dict[str, str]:
     """
     Proje API anahtarlarını secret_store'a kaydeder ve config.ini'ye yazılacak
@@ -494,7 +496,7 @@ def _verify_secret(name: str, expected: str) -> bool:
         return False
 
 
-def migrate_plaintext_secrets(base_dir: Optional[str] = None) -> dict:
+def migrate_plaintext_secrets(base_dir: str | None = None) -> dict:
     """
     İlk açılışta tek seferlik göç:
     Mevcut düz metin anahtarları (AppConfigs/APIKeys, AppConfigs/APIKeys/MCP,
@@ -593,7 +595,7 @@ def migrate_plaintext_secrets(base_dir: Optional[str] = None) -> dict:
                 payload = json.dumps(keys, ensure_ascii=False)
                 if set_secret(secret_name, payload, base_dir=root) and _verify_secret(secret_name, payload):
                     settings[list_field] = [KEYRING_PLACEHOLDER]
-                    if single_field in settings and settings[single_field]:
+                    if settings.get(single_field):
                         settings[single_field] = KEYRING_PLACEHOLDER
                     changed = True
                     summary["migrated"] += 1

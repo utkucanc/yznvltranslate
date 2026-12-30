@@ -1,11 +1,12 @@
-import os
 import pytest
+
 from core.workers.token_counter import (
     estimate_tokens,
     get_local_token_count_approx,
     load_token_data,
     save_token_data,
 )
+
 
 @pytest.mark.unit
 def test_estimate_tokens_empty():

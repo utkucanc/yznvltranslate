@@ -1,14 +1,14 @@
 """
 FileListManager — Proje içerisindeki dizinleri tarayarak indirilen, çevrilen ve birleştirilen dosyaların analizini yapar. UI'dan bağımsızdır.
 """
-from core.localization import tr_log
-import os
 import json
-import time
-from core.utils import format_file_size, natural_sort_key
-from core.workers.token_counter import load_token_data
-from logger import app_logger
+import os
+
+from core.localization import tr_log
 from core.path_resolver import get_subfolder_path
+from core.utils import natural_sort_key
+from logger import app_logger
+
 
 class FileListManager:
     """Projedeki dosyaları tarar, eşleştirir ve durumlarını derler."""

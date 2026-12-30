@@ -1,8 +1,11 @@
-from core.localization import tr_log
+import configparser
 import os
 import threading
-import configparser
+
 from PySide6.QtCore import QThread, Signal
+
+from core.localization import tr_log
+
 _config_save_lock = threading.Lock()
 
 class MLTerminologyWorker(QThread):

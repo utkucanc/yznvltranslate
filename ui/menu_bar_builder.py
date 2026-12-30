@@ -9,7 +9,9 @@ Sorumluluklar:
 
 import os
 import shutil
-from PySide6.QtWidgets import QMessageBox, QFileDialog
+
+from PySide6.QtWidgets import QFileDialog, QMessageBox
+
 from core.localization import tr
 from core.path_resolver import get_subfolder_path, resolve_project_path
 
@@ -85,9 +87,10 @@ def _save_js_file(main_window, js_filename):
 
 def _run_json_output(win):
     """Seçili çeviri dosyalarını okuyarak bir JSON dosyasına aktarır."""
-    from core.workers.jsonoutput import JsonOutputWorker
-    from core.utils import natural_sort_key
     from PySide6.QtCore import Qt
+
+    from core.utils import natural_sort_key
+    from core.workers.jsonoutput import JsonOutputWorker
     
     current_item = win.project_list.currentItem()
     if not current_item:

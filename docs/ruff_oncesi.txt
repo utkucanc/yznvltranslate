@@ -1,0 +1,14 @@
+﻿292	F401  	[-] unused-import
+137	I001  	[*] unsorted-imports
+ 28	RUF013	[ ] implicit-optional
+ 21	UP045 	[*] non-pep604-annotation-optional
+  9	UP034 	[*] extraneous-parentheses
+  2	UP017 	[*] datetime-timezone-utc
+  2	UP035 	[*] deprecated-import
+  2	UP008 	[*] redundant-super-arguments
+  2	RUF019	[*] unnecessary-key-check
+  1	UP032 	[*] str-format
+  1	UP039 	[*] unnecessary-class-parentheses
+  1	UP009 	[*] utf8-encoding-declaration
+Found 498 errors.
+[*] 452 fixable with `--fix` (28 unsafe fixes available with `--fix --unsafe-fixes`).

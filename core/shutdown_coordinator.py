@@ -5,7 +5,7 @@ Qt'ye bağımlı değildir; sinyal/zamanlayıcı bağlamalarını dışarıdan v
 geri çağrılar üzerinden yürütür ve birim testlerinde sahte işçilerle test edilebilir.
 """
 
-from typing import Callable
+from collections.abc import Callable
 
 
 def get_controller_finished_signal(ctrl):
@@ -90,11 +90,11 @@ class GracefulShutdownCoordinator:
                 try:
                     sig.connect(self.on_worker_finished)
                     self._pending += 1
-                except Exception:
+                except Exception:  # noqa: S110  # kapanis
                     pass
             try:
                 ctrl.stop()
-            except Exception:
+            except Exception:  # noqa: S110  # kapanis
                 pass
 
         if self._pending == 0 or not any(c.is_running() for c in running):
@@ -132,7 +132,7 @@ class GracefulShutdownCoordinator:
         if self._timer is not None and self._stop_timer is not None:
             try:
                 self._stop_timer(self._timer)
-            except Exception:
+            except Exception:  # noqa: S110  # kapanis
                 pass
             self._timer = None
         self._force_closing = True

@@ -271,6 +271,13 @@
         "level": "error",
         "message": "Save as failed: {name}"
       }
+    ],
+    "api_key_editor_dialog": [
+      {
+        "line": 177,
+        "level": "warning",
+        "message": "Could not delete API key ({key_name}): {err}"
+      }
     ]
   },
   "terminology": {
@@ -319,6 +326,11 @@
         "line": 238,
         "level": "info",
         "message": "'{f}' added for sampling. Total tokens: {total_tokens}"
+      },
+      {
+        "line": 174,
+        "level": "warning",
+        "message": "Could not save auto terminology extraction flag: {err}"
       }
     ]
   },
@@ -582,6 +594,16 @@
         "line": 620,
         "level": "warning",
         "message": "Could not write terminology section info to config.ini: {e}"
+      },
+      {
+        "line": 383,
+        "level": "warning",
+        "message": "Could not delete high-risk file ({name}): {err}"
+      },
+      {
+        "line": 398,
+        "level": "warning",
+        "message": "Could not delete low-line file ({name}): {err}"
       }
     ],
     "project_manager": [
@@ -1699,9 +1721,26 @@
           "line": 1288,
           "level": "error",
           "message": "TranslationWorker: RuntimeError after finished.emit: {e}"
+        },
+        {
+          "line": 745,
+          "level": "warning",
+          "message": "Could not remove corrupted cache entry ({file_name}): {err}"
         }
       ]
-    }
+    },
+    "path_resolver": [
+      {
+        "line": 165,
+        "level": "warning",
+        "message": "Could not remove legacy project folder ({name}): {err}"
+      },
+      {
+        "line": 198,
+        "level": "warning",
+        "message": "Could not remove legacy subfolder ({name}): {err}"
+      }
+    ]
   },
   "main_window": [
     {
@@ -1743,6 +1782,11 @@
       "line": 974,
       "level": "debug",
       "message": "Could not display toast: {e}"
+    },
+    {
+      "line": 532,
+      "level": "warning",
+      "message": "Could not create default MCP_Endpoints.json: {err}"
     }
   ]
 }

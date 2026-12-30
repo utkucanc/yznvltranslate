@@ -1,7 +1,7 @@
-import os
 import json
-import time
+import os
 import threading
+import time
 from collections import deque
 
 
@@ -61,7 +61,8 @@ def get_limiter() -> RateLimiter:
                 data = json.load(f)
             rpm = int(data.get('ml_rpm_limit', rpm))
             tpm = int(data.get('ml_tpm_limit', tpm))
-    except Exception:
-        pass
+    except Exception as e:
+        from logger import app_logger
+        app_logger.debug(f'Rate limiter ayarları okunamadı: {type(e).__name__}')
     _limiter.configure(rpm, tpm)
     return _limiter

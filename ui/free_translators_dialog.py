@@ -9,30 +9,53 @@ free_translators_dialog.py — Ücretsiz Çeviriciler (DeepL, Yandex) ve Proxy Y
   - AppConfigs/app_settings.json ile tam kalıcı çift yönlü senkronizasyon.
 """
 
-import os
-import json
 import uuid
+
+from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
-    QDialog, QVBoxLayout, QHBoxLayout, QLabel, QPushButton,
-    QComboBox, QSpinBox, QGroupBox, QFormLayout, QLineEdit,
-    QListWidget, QListWidgetItem, QTableWidget, QTableWidgetItem,
-    QHeaderView, QMessageBox, QTabWidget, QWidget, QFrame,
-    QCheckBox, QInputDialog, QApplication
+    QApplication,
+    QCheckBox,
+    QComboBox,
+    QDialog,
+    QFormLayout,
+    QGroupBox,
+    QHBoxLayout,
+    QHeaderView,
+    QInputDialog,
+    QLabel,
+    QLineEdit,
+    QListWidget,
+    QMessageBox,
+    QPushButton,
+    QSpinBox,
+    QTableWidget,
+    QTableWidgetItem,
+    QTabWidget,
+    QVBoxLayout,
+    QWidget,
 )
-from PySide6.QtGui import QFont, QColor
-from PySide6.QtCore import Qt, Signal
 
 from core.free_translators import (
-    load_free_translators_config, save_free_translators_config,
-    format_proxy_url, test_proxy_connection,
-    DeepLTranslator, YandexTranslator
+    DeepLTranslator,
+    YandexTranslator,
+    format_proxy_url,
+    load_free_translators_config,
+    save_free_translators_config,
+    test_proxy_connection,
 )
-from ui.dark_theme import (
-    BG_APP, BG_PANEL, BG_PANEL2, BORDER, TEXT_MAIN, TEXT_DIM, TEXT_FAINT,
-    ACCENT_BLUE, ACCENT_GREEN, ACCENT_ORANGE, ACCENT_RED, ACCENT_PURPLE
-)
-from logger import app_logger
 from core.localization import tr
+from ui.dark_theme import (
+    ACCENT_BLUE,
+    ACCENT_GREEN,
+    ACCENT_ORANGE,
+    ACCENT_RED,
+    BG_PANEL,
+    BG_PANEL2,
+    BORDER,
+    TEXT_DIM,
+    TEXT_FAINT,
+    TEXT_MAIN,
+)
 
 
 class FreeTranslatorsDialog(QDialog):

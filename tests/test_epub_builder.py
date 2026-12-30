@@ -8,7 +8,6 @@ import zipfile
 from core.epub_builder import EpubBuilder
 from core.workers.epub_worker import EpubWorker
 
-
 _OPF_NS = {"opf": "http://www.idpf.org/2007/opf", "dc": "http://purl.org/dc/elements/1.1/"}
 _CONTAINER_NS = {"c": "urn:oasis:names:tc:opendocument:xmlns:container"}
 _XHTML_NS = {"x": "http://www.w3.org/1999/xhtml"}

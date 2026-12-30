@@ -1,10 +1,10 @@
+import importlib.util
+import json
 import logging
 import os
 import re
 import sys
-import json
 import traceback
-import importlib.util
 from logging.handlers import RotatingFileHandler
 
 
@@ -58,14 +58,14 @@ class RedactingFilter(logging.Filter):
             if redacted != msg or record.args:
                 record.msg = redacted
                 record.args = None
-        except Exception:
+        except Exception:  # noqa: S110  # log_katmani
             pass
 
         if record.exc_info and not record.exc_text:
             try:
                 formatted = "".join(traceback.format_exception(*record.exc_info)).rstrip("\n")
                 record.exc_text = redact_secrets(formatted)
-            except Exception:
+            except Exception:  # noqa: S110  # log_katmani
                 pass
         elif record.exc_text:
             record.exc_text = redact_secrets(record.exc_text)
@@ -99,7 +99,7 @@ def _load_initial_log_level(log_folder=None):
                 data = json.load(f)
                 level = data.get("log_level", "INFO")
                 return level if isinstance(level, str) and level.strip() else "INFO"
-        except Exception:
+        except Exception:  # noqa: S110  # log_katmani
             pass
     return "INFO"
 

@@ -28,14 +28,17 @@ Yapılandırma (AppConfigs/app_settings.json):
     "google_proxy": {"http": "...", "https": "..."}
   }
 """
-from core.localization import tr_log
 import json
+import logging
 import os
 import threading
+
 import requests
-import logging
-from logger import app_logger
+
 from core.app_paths import get_appconfigs_file
+from core.localization import tr_log
+from logger import app_logger
+
 logger = logging.getLogger(__name__)
 _SETTINGS_PATH = get_appconfigs_file('app_settings.json')
 
@@ -107,7 +110,12 @@ def load_free_translators_config() -> dict:
 
 def save_free_translators_config(data: dict) -> bool:
     """Ücretsiz çeviriciler ve proxy ayarlarını kaydeder (anahtarlar secret_store üzerinden)."""
-    from core.secret_store import KEYRING_PLACEHOLDER, is_keyring_available, is_placeholder, set_secret
+    from core.secret_store import (
+        KEYRING_PLACEHOLDER,
+        is_keyring_available,
+        is_placeholder,
+        set_secret,
+    )
 
     try:
         settings = _load_settings()
@@ -189,7 +197,7 @@ def test_proxy_connection(proxy_dict: dict, timeout: int=6) -> tuple[bool, str]:
 class FreeKeyPool:
     """API anahtar havuzunu yönetir (Round-Robin ve tekil kullanım destekler)."""
 
-    def __init__(self, provider: str, keys: list[str]=None, use_rotation: bool=True):
+    def __init__(self, provider: str, keys: list[str] | None=None, use_rotation: bool=True):
         self.provider = provider
         self.use_rotation = use_rotation
         self.keys = [k.strip() for k in keys or [] if k and k.strip()]
@@ -221,7 +229,7 @@ class DeepLTranslator:
       - FreeKeyPool ile birden çok anahtar arasında Round-Robin rotasyon destekler.
     """
 
-    def __init__(self, source_lang: str='ko', target_lang: str='tr', api_key: str=None, key_pool: FreeKeyPool=None):
+    def __init__(self, source_lang: str='ko', target_lang: str='tr', api_key: str | None=None, key_pool: FreeKeyPool=None):
         self.source_lang = source_lang
         self.target_lang = target_lang
         if key_pool:
@@ -322,7 +330,7 @@ class YandexTranslator:
       - FreeKeyPool ile anahtar rotasyonu destekler.
     """
 
-    def __init__(self, source_lang: str='ko', target_lang: str='tr', api_key: str=None, key_pool: FreeKeyPool=None):
+    def __init__(self, source_lang: str='ko', target_lang: str='tr', api_key: str | None=None, key_pool: FreeKeyPool=None):
         self.source_lang = source_lang
         self.target_lang = target_lang
         if key_pool:
@@ -432,7 +440,7 @@ class FreeTranslationEngine:
         "deepl"   — DeepLTranslator (Key pool & rotasyon destekli)
     """
 
-    def __init__(self, provider_name: str='google', source_lang: str='ko', target_lang: str='tr', api_key: str=None):
+    def __init__(self, provider_name: str='google', source_lang: str='ko', target_lang: str='tr', api_key: str | None=None):
         self.provider_name = provider_name.lower()
         self.source_lang = source_lang
         self.target_lang = target_lang

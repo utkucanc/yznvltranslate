@@ -271,6 +271,13 @@
         "level": "error",
         "message": "Farklı kaydetme başarısız: {name}"
       }
+    ],
+    "api_key_editor_dialog": [
+      {
+        "line": 177,
+        "level": "warning",
+        "message": "API anahtarı silinemedi ({key_name}): {err}"
+      }
     ]
   },
   "terminology": {
@@ -319,6 +326,11 @@
         "line": 238,
         "level": "info",
         "message": "'{f}' örnekleme için eklendi. Toplam token: {total_tokens}"
+      },
+      {
+        "line": 174,
+        "level": "warning",
+        "message": "Otomatik terim çıkarma işareti kaydedilemedi: {err}"
       }
     ]
   },
@@ -582,6 +594,16 @@
         "line": 620,
         "level": "warning",
         "message": "Terminoloji bölüm bilgisi config.ini'ye yazılamadı: {e}"
+      },
+      {
+        "line": 383,
+        "level": "warning",
+        "message": "Yüksek riskli dosya silinemedi ({name}): {err}"
+      },
+      {
+        "line": 398,
+        "level": "warning",
+        "message": "Düşük satırlı dosya silinemedi ({name}): {err}"
       }
     ],
     "project_manager": [
@@ -1699,9 +1721,26 @@
           "line": 1288,
           "level": "error",
           "message": "TranslationWorker: finished.emit sonrası RuntimeError: {e}"
+        },
+        {
+          "line": 745,
+          "level": "warning",
+          "message": "Bozuk cache kaydı silinemedi ({file_name}): {err}"
         }
       ]
-    }
+    },
+    "path_resolver": [
+      {
+        "line": 165,
+        "level": "warning",
+        "message": "Eski proje klasörü silinemedi ({name}): {err}"
+      },
+      {
+        "line": 198,
+        "level": "warning",
+        "message": "Eski alt klasör silinemedi ({name}): {err}"
+      }
+    ]
   },
   "main_window": [
     {
@@ -1743,6 +1782,11 @@
       "line": 974,
       "level": "debug",
       "message": "Toast gösterilemedi: {e}"
+    },
+    {
+      "line": 532,
+      "level": "warning",
+      "message": "Varsayılan MCP_Endpoints.json oluşturulamadı: {err}"
     }
   ]
 }

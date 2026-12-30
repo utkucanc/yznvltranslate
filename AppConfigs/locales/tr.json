@@ -8,7 +8,7 @@
     "retry_error": "Max deneyeme ulaşıltı. İşlem Durduruluyor."
   },
   "main_window": {
-    "title": "Novel Çeviri Aracı V3.2.0",
+    "title": "Novel Çeviri Aracı V3.3.0",
     "projects": "Projeler:",
     "search_project_placeholder": "🔍 Proje ara...",
     "tooltip_clear_search": "Aramayı temizle",
@@ -955,7 +955,16 @@
     "placeholder_prompt_not_generated": "Prompt henüz üretilmedi...",
     "btn_save_and_use": "💾 Seçileni Kaydet ve Kullan",
     "progress_generating": "Prompt üretiliyor ({name} — {model_id})... Bu işlem 30-60 saniye sürebilir",
-    "progress_done": "Prompt üretimi tamamlandı!"
+    "progress_done": "Prompt üretimi tamamlandı!",
+    "btn_add_examples": "📄 Örnek prompt ekle (isteğe bağlı, en fazla 3)",
+    "btn_clear_examples": "Temizle",
+    "label_no_examples": "Seçili örnek yok",
+    "dialog_select_examples_title": "Örnek Prompt Seç (En fazla 3)",
+    "dialog_select_examples_filter": "Metin Dosyaları (*.txt);;Tüm Dosyalar (*)",
+    "msg_max_examples_title": "Örnek Sınırı",
+    "msg_max_examples_body": "En fazla {limit} örnek dosya seçilebilir; ilk {limit} dosya kullanılacak.",
+    "msg_secret_warning_title": "Güvenlik Uyarısı",
+    "msg_secret_warning_body": "Seçilen bazı örnek dosyalar API anahtarı veya gizli bilgi benzeri metin içerdiği için bağlama eklenmedi:\n{files}"
   },
   "logger": {
     "log_level_changed": "Log seviyesi {level} olarak ayarlandı.",
@@ -1007,6 +1016,10 @@
   },
   "translation_ctrl": {
     "status_stopping": "Durum: Önceki çeviri durduruluyor...",
+    "status_stopped": "Durum: Çeviri durduruldu.",
+    "btn_stopping": "Durduruluyor…",
+    "stop_dialog_title": "Çeviriyi Durdur",
+    "stop_dialog_body": "Çeviri işlemini durdurmak istediğinize emin misiniz?\nTüm çevrilen dosyalar korunacaktır.",
     "stop_timeout_title": "Durdurma Zaman Aşımı",
     "missing_keyring_title": "API Anahtarı Bulunamadı",
     "missing_keyring_body": "Bu projenin API anahtarı bu bilgisayarın kimlik bilgisi deposunda bulunamadı. Proje başka bir bilgisayardan taşınmış olabilir. Proje Ayarları'ndan anahtarı yeniden girin.",

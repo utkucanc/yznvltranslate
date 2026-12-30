@@ -8,32 +8,50 @@ new_project_dialog.py — Yeni Proje Oluştur diyaloğu (v2).
 
 
 """
-from core.localization import tr_log
-import sys
 import os
-import configparser
-from PySide6.QtWidgets import QDialog, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QLineEdit, QTextEdit, QComboBox, QSpinBox, QCheckBox, QFormLayout, QSlider, QFrame, QWidget, QGroupBox, QApplication, QInputDialog
-from PySide6.QtGui import QIntValidator, QFont, QIcon
-from PySide6.QtCore import Qt, Signal, QObject
+
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QIntValidator
+from PySide6.QtWidgets import (
+    QCheckBox,
+    QComboBox,
+    QDialog,
+    QFormLayout,
+    QFrame,
+    QGroupBox,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QPushButton,
+    QSlider,
+    QSpinBox,
+    QTextEdit,
+    QVBoxLayout,
+)
+
+from core.localization import tr, tr_log
 from logger import app_logger
-from core.localization import tr
+
 try:
-    from ui.app_settings_dialog import AppSettingsDialog
-    from ui.file_preview_dialog import FilePreviewDialog
-except ImportError:
-    pass
-try:
-    from dialogs import ApiKeyEditorDialog, PromptEditorDialog, MCPServerDialog
+    from dialogs import ApiKeyEditorDialog, MCPServerDialog, PromptEditorDialog
 except ImportError:
     try:
         from ui.api_key_editor_dialog import ApiKeyEditorDialog
-        from ui.prompt_editor_dialog import PromptEditorDialog
         from ui.mcp_server_dialog import MCPServerDialog
+        from ui.prompt_editor_dialog import PromptEditorDialog
     except ImportError:
         ApiKeyEditorDialog = None
         PromptEditorDialog = None
         MCPServerDialog = None
-from ui.dark_theme import BG_APP, BG_PANEL, BG_PANEL2, BORDER, TEXT_MAIN, TEXT_DIM, TEXT_FAINT, ACCENT_BLUE, ACCENT_GREEN, ACCENT_ORANGE, ACCENT_PURPLE
+from ui.dark_theme import (
+    ACCENT_BLUE,
+    ACCENT_ORANGE,
+    BORDER,
+    TEXT_DIM,
+    TEXT_FAINT,
+    TEXT_MAIN,
+)
+
 
 def get_config_path(subfolder: str) -> str:
     from core.app_paths import get_appconfigs_file
@@ -54,8 +72,8 @@ def load_files_to_combo(combobox: QComboBox, subfolder: str):
                 with open(file_path, 'r', encoding='utf-8') as fh:
                     content = fh.read().strip()
                 combobox.addItem(f.replace('.txt', ''), content)
-            except Exception:
-                pass
+            except Exception as e:
+                app_logger.debug(f'ComboBox metin dosyası okunamadı: {type(e).__name__}')
 
 class ToggleSwitch(QCheckBox):
 
@@ -350,8 +368,8 @@ class NewProjectDialog(QDialog):
             if isyandex and (not self.yandex_api_key_input.text().strip()):
                 if free_cfg.get('yandex_keys'):
                     self.yandex_api_key_input.setText(free_cfg['yandex_keys'][0])
-        except Exception:
-            pass
+        except Exception as e:
+            app_logger.debug(f'Ücretsiz çevirici anahtar ön-doldurma başarısız: {type(e).__name__}')
         if hasattr(self, '_toggle_batch_mode'):
             self._toggle_batch_mode.setEnabled(is_llm)
             if not is_llm:
@@ -409,8 +427,8 @@ class NewProjectDialog(QDialog):
                 self.endpoint_combo.addItem(f"{ep['name']} ({ep['type']})", ep['id'])
                 if selected_id and ep['id'] == selected_id:
                     self.endpoint_combo.setCurrentIndex(self.endpoint_combo.count() - 1)
-        except Exception:
-            pass
+        except Exception as e:
+            app_logger.debug(f'MCP endpoint listesi yüklenemedi: {type(e).__name__}')
 
     def open_mcp_dialog(self):
         if MCPServerDialog:
@@ -429,8 +447,9 @@ class NewProjectDialog(QDialog):
         models = []
         try:
             from google import genai
-            from core.secret_store import get_secret, is_placeholder
+
             from core.llm_provider import load_api_keys
+            from core.secret_store import get_secret, is_placeholder
 
             candidate_keys = []
             apikeys_dir = get_config_path('APIKeys')
@@ -444,8 +463,8 @@ class NewProjectDialog(QDialog):
                                 raw = f.read().strip()
                             if raw and not is_placeholder(raw):
                                 val = raw
-                        except Exception:
-                            pass
+                        except Exception as e:
+                            app_logger.debug(f'APIKeys klasörü okunamadı: {type(e).__name__}')
                     if val:
                         candidate_keys.append(val)
 
@@ -467,8 +486,8 @@ class NewProjectDialog(QDialog):
                     if fetched:
                         models = fetched
                         break
-                except Exception:
-                    pass
+                except Exception as e:
+                    app_logger.debug(f'Gemini model listesi sorgulanamadı: {type(e).__name__}')
         except Exception as e:
             app_logger.debug(tr_log('ui.new_project_dialog', 561, f'Gemini model listesi alınırken uyarı: {e}'))
         if not models:
@@ -478,6 +497,7 @@ class NewProjectDialog(QDialog):
 
     def accept(self):
         from PySide6.QtWidgets import QMessageBox
+
         from core.validators import validate_project_name
 
         ok, reason = validate_project_name(self.projectNameInput.text())

@@ -141,7 +141,7 @@ class EpubBuilder:
         esc_title = _clean_and_escape(self.title)
         esc_lang = _clean_and_escape(self.language)
         esc_author = _clean_and_escape(self.author)
-        modified = datetime.datetime.now(datetime.timezone.utc).strftime(
+        modified = datetime.datetime.now(datetime.UTC).strftime(
             "%Y-%m-%dT%H:%M:%SZ"
         )
 

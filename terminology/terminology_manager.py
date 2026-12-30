@@ -8,11 +8,13 @@ Terminology Manager — Proje bazlı terim/terminoloji sözlüğü yönetimi.
   - Case-insensitive terim eşleştirme
   - Toplu import/export desteği
 """
-from core.localization import tr_log
-import os
 import json
+import os
 import re
+
+from core.localization import tr_log
 from logger import app_logger
+
 EXTRACTION_PROMPT = 'Aşağıdaki roman/novel metnini analiz et ve çeviride tutarlılık sağlamak için terimleri çıkar.\n\nÖNEMLİ: Çıkardığın her terim, daha sonra metnin HER YERİNDE bağlamdan bağımsız şekilde otomatik olarak değiştirilecek. Bu yüzden sadece gerçekten güvenilir, tekrarlayan ve bu hikayeye özgü terimleri çıkar.\n\nTerimler şunları içermelidir:\n- Özel isimler (karakter isimleri, yer isimleri, dünya isimleri, teşkilat/klan isimleri)\n- Güç/seviye sistemleri (cultivation stages, rank names vb.)\n- Teknik terimler (özel silahlar, büyüler, yetenekler, eşyalar)\n- Tekrarlayan ve dünyaya özgü kavramlar (Qi, Mana, Dao vb.)\n\nAŞAĞIDAKİLERİ ÇIKARMA:\n- Metinde sadece bir kez geçen, tekrarlanmayan ifadeler\n- Genel sıfatlar, zarflar veya betimleyici ifadeler\n- Sayılar, tarihler, ölçü birimleri\n- Günlük dilde de sık kullanılan sıradan kelimeler (örn. "Brother", "Master", "Friend") — SADECE bir ismin yerine geçen özel bir hitap/unvan olarak tutarlı şekilde kullanıldığından eminsen dahil et; emin değilsen "belirsiz: evet" olarak işaretle\n\nHer terim için:\n1. Kaynak metindeki TAM YAZIM ŞEKLİYLE (büyük/küçük harf dahil) terimi ver — bu, terimin metinde birebir aranıp değiştirilmesi için kullanılacak\n2. Türkçe çevirisini ver (çevrilmemesi gerekiyorsa örn. Qi, Mana, aynı şekilde yaz)\n3. Terimin belirsiz/riskli olup olmadığını belirt (metnin başka yerlerinde farklı, sıradan bir anlamda da geçebilir mi?)\n\nYANITINI TAM OLARAK şu formatta ver (her satırda bir terim, alanlar " :: " ile ayrılmış):\nkaynak_terim → türkçe_çeviri :: belirsiz(evet/hayır)\n\nÖrnek:\nNascent Soul → Ruh Embriyosu :: hayır\nQi → Qi :: hayır\nSpirit Beast → Ruh Canavarı :: hayır\nHeavenly Tribulation → Göksel Bela :: hayır\nBrother → Kardeş :: evet\n\nSADECE terimleri yaz, başka açıklama, başlık veya numaralandırma ekleme.\n\n---\n\nİşte analiz edilecek metin:\n\n{sample_text}\n'
 
 class TerminologyManager:
@@ -92,6 +94,7 @@ class TerminologyManager:
         """Proje config.ini dosyasına `[TerminologyOp]` otomatik çıkarma deneme kaydını yazar."""
         import configparser
         import datetime
+
         from core.utils import atomic_open
 
         cfg_path = self._get_config_path(create=True)
@@ -100,8 +103,8 @@ class TerminologyManager:
             try:
                 with open(cfg_path, 'r', encoding='utf-8') as f:
                     cfg.read_file(f)
-            except Exception:
-                pass
+            except Exception as e:
+                app_logger.debug(f'Terminoloji config.ini okunamadı: {type(e).__name__}')
         if not cfg.has_section('TerminologyOp'):
             cfg.add_section('TerminologyOp')
         cfg.set('TerminologyOp', 'auto_extract_attempted', 'true')
@@ -113,6 +116,7 @@ class TerminologyManager:
     def reset_auto_extract_attempted(self):
         """`[TerminologyOp] auto_extract_attempted` bayrağını temizler."""
         import configparser
+
         from core.utils import atomic_open
 
         cfg_path = self._get_config_path(create=False)
@@ -167,8 +171,8 @@ class TerminologyManager:
         finally:
             try:
                 self.mark_auto_extract_attempted(count)
-            except Exception:
-                pass
+            except Exception as e:
+                app_logger.warning(tr_log('terminology.terminology_manager', 174, f'Otomatik terim çıkarma işareti kaydedilemedi: {type(e).__name__}'))
 
     def _parse_extracted_terms(self, raw_response: str) -> int:
         """
@@ -198,7 +202,7 @@ class TerminologyManager:
             else:
                 target = rest
             if source and target and (len(source) >= 2) and (len(target) >= 1):
-                exists = any((t['source'].lower() == source.lower() for t in self.terms))
+                exists = any(t['source'].lower() == source.lower() for t in self.terms)
                 if not exists:
                     self.terms.append({'source': source, 'target': target, 'note': 'auto-extracted', 'ambiguous': ambiguous})
                     count += 1
@@ -239,8 +243,8 @@ class TerminologyManager:
                 samples.append(content)
                 total_tokens += file_tokens
                 app_logger.info(tr_log('terminology.terminology_manager', 238, f"'{f}' örnekleme için eklendi. Toplam token: {total_tokens}"))
-            except Exception:
-                pass
+            except Exception as e:
+                app_logger.debug(f'Örnekleme dosyası okunamadı: {type(e).__name__}')
         return '\n\n---\n\n'.join(samples)
 
     def _get_compiled_pattern(self, sources: tuple, source_lang: str):
@@ -255,7 +259,7 @@ class TerminologyManager:
         if is_cjk(norm_lang):
             body = '|'.join(escaped)
         else:
-            body = '|'.join((f'\\b{e}\\b' for e in escaped))
+            body = '|'.join(f'\\b{e}\\b' for e in escaped)
         pattern = re.compile(body, re.IGNORECASE)
         self._pattern_cache_key = cache_key
         self._pattern_cache = pattern
@@ -277,7 +281,7 @@ class TerminologyManager:
         active_terms = [t for t in self.terms if include_ambiguous or not t.get('ambiguous', False)]
         if not active_terms:
             return text
-        sources = tuple((t['source'] for t in active_terms))
+        sources = tuple(t['source'] for t in active_terms)
         pattern = self._get_compiled_pattern(sources, source_lang)
         lookup = {t['source'].lower(): t['target'] for t in active_terms}
 

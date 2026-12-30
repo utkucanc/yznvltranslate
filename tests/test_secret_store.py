@@ -10,9 +10,6 @@ import json
 import logging
 import sys
 import types
-from pathlib import Path
-
-import pytest
 
 from core import free_translators, llm_provider, secret_store
 

@@ -6,24 +6,34 @@ Sorumluluklar:
   - Duraklatma / devam etme / durdurma mantığı
   - Çeviri bittiğinde shutdown kontrolü
 """
-from core.localization import tr, tr_log
-import os
-import sys
 import configparser
-from PySide6.QtCore import QThread, QTimer
+import os
+
+from PySide6.QtCore import QObject, Qt, QThread, QTimer
 from PySide6.QtWidgets import QMessageBox
+
+from core.localization import tr, tr_log
+from core.path_resolver import get_project_dir, get_subfolder_path
 from core.workers.translation_worker import TranslationWorker
 from logger import app_logger
-from core.path_resolver import get_project_dir, get_subfolder_path
 
-class TranslationController:
+
+class TranslationController(QObject):
     """Çeviri işlemlerini yönetir."""
 
     def __init__(self, main_window):
+        super().__init__()
         self.win = main_window
         self.thread = None
         self.worker = None
         self._has_error = False
+        self._stopping = False
+        self._pending_action = None
+        self._stop_timeout_ms = 10000
+        self._thread_done_connected = False
+        self._stop_timer = QTimer()
+        self._stop_timer.setSingleShot(True)
+        self._stop_timer.timeout.connect(self._on_stop_timeout)
         self._refresh_timer = QTimer()
         self._refresh_timer.setSingleShot(True)
         self._refresh_timer.timeout.connect(self.win.update_file_list_from_selection)
@@ -44,9 +54,39 @@ class TranslationController:
         self.thread = None
         self.worker = None
         self._has_error = False
+        self._thread_done_connected = False
+
+    def _start_stop_timer(self, timeout_ms: int):
+        """Durdurma zaman aşımı sayacını başlatır."""
+        self._stop_timer.start(timeout_ms)
+
+    def _cancel_stop_timer(self):
+        """Aktif durdurma zaman aşımı sayacını durdurur."""
+        if self._stop_timer.isActive():
+            self._stop_timer.stop()
+
+    def _set_stopping_ui(self):
+        """Düğmeleri ve durum etiketini 'Durduruluyor…' durumuna geçirir."""
+        if hasattr(self.win, 'statusLabel'):
+            self.win.statusLabel.setText(tr('translation_ctrl.status_stopping', 'Durum: Önceki çeviri durduruluyor...'))
+        if hasattr(self.win, 'stopTranslationButton'):
+            self.win.stopTranslationButton.setEnabled(False)
+            self.win.stopTranslationButton.setText(tr('translation_ctrl.btn_stopping', 'Durduruluyor…'))
+        if hasattr(self.win, 'translateButton'):
+            self.win.translateButton.setEnabled(False)
+
+    def _restore_stopping_ui(self):
+        """Zaman aşımı sonrasında düğmeleri tekrar kullanılabilir duruma getirir."""
+        if hasattr(self.win, 'stopTranslationButton'):
+            self.win.stopTranslationButton.setText(tr('right_panel.btn_stop', '■  Çeviriyi Durdur'))
+            self.win.stopTranslationButton.setEnabled(True)
+        if hasattr(self.win, 'translateButton'):
+            self.win.translateButton.setEnabled(True)
 
     def start(self):
         """Çeviri işlemini başlatır veya duraklatma/devam işlemini yönetir."""
+        if self._stopping:
+            return
         if self._is_thread_alive():
             self._toggle_pause()
             return
@@ -101,8 +141,35 @@ class TranslationController:
             QMessageBox.information(self.win, 'Dosya Yok', 'İndirilenler klasöründe çevrilecek dosya bulunamadı.')
             return
         model_version = self.win.get_gemini_model_version()
-        if not self._stop_existing():
-            return
+        self._stop_existing(
+            on_stopped=lambda: self._launch_translation(
+                input_folder,
+                output_folder,
+                api_key,
+                api_key_name,
+                startpromt,
+                model_version,
+                project_path,
+                mcp_endpoint_id,
+                translation_provider,
+                files_to_translate,
+            )
+        )
+
+    def _launch_translation(
+        self,
+        input_folder,
+        output_folder,
+        api_key,
+        api_key_name,
+        startpromt,
+        model_version,
+        project_path,
+        mcp_endpoint_id,
+        translation_provider,
+        files_to_translate,
+    ):
+        """Yeni çeviri işçisini oluşturur ve başlatır."""
         file_limit = None
         if self.win.limit_checkbox.isChecked():
             file_limit = self.win.limit_spinbox.value()
@@ -131,12 +198,13 @@ class TranslationController:
         self.worker.moveToThread(self.thread)
         self.thread.started.connect(self.worker.run)
         self.worker.finished.connect(self.thread.quit)
-        self.worker.finished.connect(self._on_finished)
-        self.worker.error.connect(self._on_error)
-        self.worker.quota_paused.connect(self._on_quota_paused)
-        self.worker.progress.connect(self._on_progress)
-        self.worker.request_made.connect(self._on_request_made)
+        self.worker.finished.connect(self._on_finished, Qt.ConnectionType.QueuedConnection)
+        self.worker.error.connect(self._on_error, Qt.ConnectionType.QueuedConnection)
+        self.worker.quota_paused.connect(self._on_quota_paused, Qt.ConnectionType.QueuedConnection)
+        self.worker.progress.connect(self._on_progress, Qt.ConnectionType.QueuedConnection)
+        self.worker.request_made.connect(self._on_request_made, Qt.ConnectionType.QueuedConnection)
         self.thread.finished.connect(self._on_thread_done)
+        self._thread_done_connected = True
         self.thread.start()
         self.win.mergeButton.setEnabled(False)
         self.win.errorCheckButton.setEnabled(False)
@@ -159,8 +227,9 @@ class TranslationController:
                         display_model = f"{ep['name']} ({ep['model_id']})"
                         api_key_name = ep['type']
                         break
-            except Exception:
-                pass
+            except Exception as e:
+                from logger import app_logger
+                app_logger.debug(f'Endpoint model adı okunamadı: {type(e).__name__}')
         if translation_provider != 'llm' and self.worker.terminology_mode == 'off':
             self.win.statusLabel.setText(f'Durum: Çeviri başlatıldı... ({display_model} — klasik yolda terminoloji kapalı)')
         else:
@@ -205,21 +274,29 @@ class TranslationController:
         self.win.translateButton.setStyleSheet('background-color: #2196F3; color: white; border-radius: 5px; padding: 10px;')
         self.win.progressBar.setVisible(False)
         self.win.stopTranslationButton.setVisible(False)
+        self.win.stopTranslationButton.setEnabled(True)
+        self.win.stopTranslationButton.setText(tr('right_panel.btn_stop', '■  Çeviriyi Durdur'))
 
     def _on_thread_done(self):
-        """QThread kapandığında (finished sinyali) referansları güvenle temizler."""
+        """QThread kapandığında (finished sinyali) referansları temizler ve bekleyen eylemi çalıştırır."""
         app_logger.info(tr_log('core.translation_controller', 231, 'TranslationController: QThread kapandı, referanslar temizleniyor.'))
-        self.thread = None
-        self.worker = None
-        self._has_error = False
+        self._cancel_stop_timer()
+        was_stopping = self._stopping
+        self._stopping = False
+        pending = self._pending_action
+        self._pending_action = None
+        self._cleanup()
+        if was_stopping and pending is not None:
+            pending()
 
     def _on_finished(self, shutdown_requested):
         if self._has_error:
             try:
                 self.win.sync_database_if_exists()
                 self.win.update_file_list_from_selection()
-            except Exception:
-                pass
+            except Exception as e:
+                from logger import app_logger
+                app_logger.debug(f'Hata sonrası arayüz senkronizasyonu başarısız: {type(e).__name__}')
             return
         translated_count = self.win.progressBar.value()
         self._restore_ui()
@@ -261,14 +338,25 @@ class TranslationController:
 
     def stop_translation(self):
         """Çeviriyi tamamen durdurur (UI onaylı)."""
-        if not self._is_thread_alive():
+        if self._stopping or not self._is_thread_alive():
             return
-        reply = QMessageBox.question(self.win, 'Çeviriyi Durdur', 'Çeviri işlemini durdurmak istediğinize emin misiniz?\nTüm çevrilen dosyalar korunacaktır.', QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No, QMessageBox.StandardButton.No)
+        reply = QMessageBox.question(
+            self.win,
+            tr('translation_ctrl.stop_dialog_title', 'Çeviriyi Durdur'),
+            tr(
+                'translation_ctrl.stop_dialog_body',
+                'Çeviri işlemini durdurmak istediğinize emin misiniz?\nTüm çevrilen dosyalar korunacaktır.',
+            ),
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
         if reply == QMessageBox.StandardButton.Yes:
-            if self.worker:
-                self.worker.stop()
-            self.win.statusLabel.setText('Durum: Çeviri durduruluyor...')
-            self.win.stopTranslationButton.setEnabled(False)
+            def _after_stop():
+                if hasattr(self.win, 'statusLabel'):
+                    self.win.statusLabel.setText(tr('translation_ctrl.status_stopped', 'Durum: Çeviri durduruldu.'))
+                self._restore_ui()
+
+            self._stop_existing(on_stopped=_after_stop)
 
     def _shutdown_computer(self):
         from core.system_actions import schedule_shutdown
@@ -282,27 +370,51 @@ class TranslationController:
         if not ok:
             QMessageBox.information(self.win, tr('system_actions.cancel_info_title', 'Kapatma İptali'), msg)
 
-    def _stop_existing(self, timeout_ms: int = 10000) -> bool:
-        """Çalışan bir çeviri varsa durdurur ve thread'in bitmesini bekler."""
+    def _stop_existing(self, on_stopped=None, timeout_ms: int = 10000) -> bool:
+        """
+        Çalışan bir çeviri varsa bloklamadan durdurma isteği gönderir ve
+        thread'in finished sinyalinde `on_stopped` geri çağrısını çalıştırır.
+        """
         if self._is_thread_alive():
-            if hasattr(self.win, 'statusLabel'):
-                self.win.statusLabel.setText(tr('translation_ctrl.status_stopping', 'Durum: Önceki çeviri durduruluyor...'))
+            if self._stopping:
+                return False
+            self._stopping = True
+            self._pending_action = on_stopped
+            self._stop_timeout_ms = timeout_ms
+            self._set_stopping_ui()
+            if not self._thread_done_connected and hasattr(self.thread, 'finished'):
+                self.thread.finished.connect(self._on_thread_done)
+                self._thread_done_connected = True
             if self.worker:
                 self.worker.stop()
             self.thread.quit()
-            if not self.thread.wait(timeout_ms):
-                app_logger.warning(tr_log('core.translation_controller', 260, f'Önceki çeviri thread\'i {timeout_ms}ms içinde durdurulamadı.'))
-                QMessageBox.warning(
-                    self.win,
-                    tr('translation_ctrl.stop_timeout_title', 'Durdurma Zaman Aşımı'),
-                    tr(
-                        'translation_ctrl.stop_timeout_body',
-                        'Önceki çeviri işlemi zamanında durdurulamadı. Lütfen birkaç saniye bekleyip tekrar deneyin.',
-                    ),
-                )
-                return False
+            self._start_stop_timer(timeout_ms)
+            return False
         self._cleanup()
+        if on_stopped is not None:
+            on_stopped()
         return True
+
+    def _on_stop_timeout(self):
+        """Durdurma zaman aşımı dolduğunda thread'i sonlandırmadan kullanıcıyı bilgilendirir."""
+        if not self._stopping:
+            return
+        self._stopping = False
+        self._pending_action = None
+        if not self._is_thread_alive():
+            self._cleanup()
+            self._restore_ui()
+            return
+        self._restore_stopping_ui()
+        app_logger.warning(tr_log('core.translation_controller', 260, f'Önceki çeviri thread\'i {self._stop_timeout_ms}ms içinde durdurulamadı.'))
+        QMessageBox.warning(
+            self.win,
+            tr('translation_ctrl.stop_timeout_title', 'Durdurma Zaman Aşımı'),
+            tr(
+                'translation_ctrl.stop_timeout_body',
+                'Önceki çeviri işlemi zamanında durdurulamadı. Lütfen birkaç saniye bekleyip tekrar deneyin.',
+            ),
+        )
 
     def is_running(self):
         return self._is_thread_alive()

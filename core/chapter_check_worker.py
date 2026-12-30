@@ -1,7 +1,10 @@
-from core.localization import tr_log
 import os
+
 from PySide6.QtCore import QObject, Signal
+
+from core.localization import tr_log
 from logger import app_logger
+
 
 class ChapterCheckWorker(QObject):
     """

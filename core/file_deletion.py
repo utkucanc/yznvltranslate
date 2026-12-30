@@ -5,7 +5,7 @@ core/file_deletion.py — Qt'den bağımsız dosya silme planlama ve geri dönü
 from __future__ import annotations
 
 import os
-from typing import Iterable
+from collections.abc import Iterable
 
 from core.localization import tr_log
 from logger import app_logger
@@ -148,6 +148,7 @@ def delete_project_safe(
         status: 'trashed' | 'permanent' | 'cancelled' | 'failed'
     """
     import shutil
+
     from core.secret_store import delete_project_secrets
 
     if not project_path or not os.path.exists(project_path):

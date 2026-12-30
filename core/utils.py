@@ -5,7 +5,6 @@ import re
 import secrets
 import time
 
-
 ATOMIC_TMP_SUFFIX = ".atomic.tmp"
 _REPLACE_MAX_ATTEMPTS = 3
 _REPLACE_RETRY_DELAY = 0.1  # 100 ms
@@ -56,7 +55,7 @@ def atomic_open(path, mode: str = "w", encoding: str = "utf-8"):
         if f is not None and not f.closed:
             try:
                 f.close()
-            except Exception:
+            except Exception:  # noqa: S110  # temizlik
                 pass
         if os.path.exists(tmp_path):
             try:

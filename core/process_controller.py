@@ -9,24 +9,28 @@ ProcessController — Küçük ölçekli işlem kontrolcüleri.
   - ChapterCheckController: Başlık kontrolü
   - MLTerminologyController: YZ terminoloji üretimi
 """
-from core.localization import tr_log
 import os
-from core.app_paths import get_data_root
-from PySide6.QtCore import Qt, QThread
-from PySide6.QtWidgets import QMessageBox, QFileDialog
-from core.workers.cleaning_worker import CleaningWorker
-from core.workers.split_worker import SplitWorker
-from core.workers.epub_worker import EpubWorker
-from core.chapter_check_worker import ChapterCheckWorker
-from core.workers.translation_error_check_worker import TranslationErrorCheckWorker
-from core.workers.ml_terminology_worker import MLTerminologyWorker
-from core.utils import natural_sort_key
-from core.path_resolver import get_project_dir, get_subfolder_path
 
-class CleaningController:
+from PySide6.QtCore import QObject, Qt, QThread, QTimer
+from PySide6.QtWidgets import QFileDialog, QMessageBox
+
+from core.app_paths import get_data_root
+from core.chapter_check_worker import ChapterCheckWorker
+from core.localization import tr_log
+from core.path_resolver import get_project_dir, get_subfolder_path
+from core.utils import natural_sort_key
+from core.workers.cleaning_worker import CleaningWorker
+from core.workers.epub_worker import EpubWorker
+from core.workers.ml_terminology_worker import MLTerminologyWorker
+from core.workers.split_worker import SplitWorker
+from core.workers.translation_error_check_worker import TranslationErrorCheckWorker
+
+
+class CleaningController(QObject):
     """Temizleme işlemlerini yönetir."""
 
     def __init__(self, main_window):
+        super().__init__()
         self.win = main_window
         self.thread = None
         self.worker = None
@@ -65,9 +69,9 @@ class CleaningController:
         self.worker.finished.connect(self.thread.quit)
         self.worker.finished.connect(self.worker.deleteLater)
         self.thread.finished.connect(self.thread.deleteLater)
-        self.worker.finished.connect(self._on_finished)
-        self.worker.error.connect(self._on_error)
-        self.worker.progress.connect(self._on_progress)
+        self.worker.finished.connect(self._on_finished, Qt.ConnectionType.QueuedConnection)
+        self.worker.error.connect(self._on_error, Qt.ConnectionType.QueuedConnection)
+        self.worker.progress.connect(self._on_progress, Qt.ConnectionType.QueuedConnection)
         self.thread.start()
         self.win.translateButton.setEnabled(False)
         self.win.mergeButton.setEnabled(False)
@@ -126,10 +130,11 @@ class CleaningController:
         if self.worker:
             self.worker.stop()
 
-class SplitController:
+class SplitController(QObject):
     """Dosya bölme işlemlerini yönetir."""
 
     def __init__(self, main_window):
+        super().__init__()
         self.win = main_window
         self.thread = None
         self.worker = None
@@ -152,53 +157,65 @@ class SplitController:
         self.worker.moveToThread(self.thread)
         self.thread.started.connect(self.worker.run)
         self.worker.finished.connect(self.thread.quit)
-        self.worker.finished.connect(self.worker.deleteLater)
-        self.thread.finished.connect(self.thread.deleteLater)
-        self.worker.finished.connect(self._on_finished)
-        self.worker.error.connect(self._on_error)
-        self.worker.progress.connect(self._on_progress)
+        self.worker.finished.connect(self._on_finished, Qt.ConnectionType.QueuedConnection)
+        self.worker.error.connect(self._on_error, Qt.ConnectionType.QueuedConnection)
+        self.worker.progress.connect(self._on_progress, Qt.ConnectionType.QueuedConnection)
+        self.thread.finished.connect(self._on_thread_done)
         self.thread.start()
         self.win._set_ui_state_on_process_start(self.win.splitButton, 'Bölünüyor...', '#FFC107', 'black', 100, 'Durum: Dosya parçalanıyor...')
 
     def _on_progress(self, current, total):
-        self.win.progressBar.setValue(current)
         if total > 0:
-            self.win.progressBar.setMaximum(total)
+            if self.win.progressBar.maximum() != total:
+                self.win.progressBar.setMaximum(total)
+            self.win.progressBar.setValue(current)
             self.win.statusLabel.setText(f'Durum: Parçalanıyor... {current}/{total} bölüm oluşturuldu')
+        else:
+            self.win.progressBar.setValue(current)
+
+    def _on_thread_done(self):
+        """QThread tamamen durduğunda referansları güvenle temizler."""
+        self.thread = None
+        self.worker = None
 
     def _on_finished(self):
-        QMessageBox.information(self.win, 'Tamamlandı', 'Dosya başarıyla parçalandı ve projeye eklendi.')
         self.win._set_ui_state_on_process_end(self.win.splitButton, 'Toplu Bölüm Ekle', '#3F51B5', 'white', 'Durum: Hazır')
-        self.thread = None
-        self.worker = None
         self.win.sync_database_if_exists()
         self.win.update_file_list_from_selection()
+        QTimer.singleShot(50, lambda: QMessageBox.information(self.win, 'Tamamlandı', 'Dosya başarıyla parçalandı ve projeye eklendi.'))
 
     def _on_error(self, message):
-        QMessageBox.critical(self.win, 'Parçalama Hatası', f'Bir hata oluştu:\n{message}')
         self.win._set_ui_state_on_process_end(self.win.splitButton, 'Toplu Bölüm Ekle', '#FF5722', 'white', f'Durum: Hata - {message}')
+        QTimer.singleShot(50, lambda: QMessageBox.critical(self.win, 'Parçalama Hatası', f'Bir hata oluştu:\n{message}'))
+
+    def _stop_existing(self):
+        if self.is_running():
+            if self.worker:
+                self.worker.stop()
+            self.thread.quit()
+            self.thread.wait()
         self.thread = None
         self.worker = None
 
-    def _stop_existing(self):
-        if self.thread and self.thread.isRunning():
-            self.worker.stop()
-            self.thread.quit()
-            self.thread.wait()
+    def is_running(self):
+        if self.thread is None:
+            return False
+        try:
+            return self.thread.isRunning()
+        except RuntimeError:
             self.thread = None
             self.worker = None
-
-    def is_running(self):
-        return self.thread is not None and self.thread.isRunning()
+            return False
 
     def stop(self):
         if self.worker:
             self.worker.stop()
 
-class EpubController:
+class EpubController(QObject):
     """EPUB oluşturma işlemlerini yönetir."""
 
     def __init__(self, main_window):
+        super().__init__()
         self.win = main_window
         self.thread = None
         self.worker = None
@@ -259,17 +276,18 @@ class EpubController:
             if numbers:
                 first_chapter = min(numbers)
                 last_chapter = max(numbers)
-        except Exception:
-            pass
+        except Exception as e:
+            from logger import app_logger
+            app_logger.debug(f'EPUB bölüm aralığı çıkarılamadı: {type(e).__name__}')
         self.worker = EpubWorker(selected_files, output_folder, project_name=project_name, first_chapter=first_chapter, last_chapter=last_chapter)
         self.worker.moveToThread(self.thread)
         self.thread.started.connect(self.worker.run)
         self.worker.finished.connect(self.thread.quit)
         self.worker.finished.connect(self.worker.deleteLater)
         self.thread.finished.connect(self.thread.deleteLater)
-        self.worker.finished.connect(self._on_finished)
-        self.worker.error.connect(self._on_error)
-        self.worker.progress.connect(self._on_progress)
+        self.worker.finished.connect(self._on_finished, Qt.ConnectionType.QueuedConnection)
+        self.worker.error.connect(self._on_error, Qt.ConnectionType.QueuedConnection)
+        self.worker.progress.connect(self._on_progress, Qt.ConnectionType.QueuedConnection)
         self.thread.start()
         self.win._set_ui_state_on_process_start(self.win.epubButton, 'Epub Oluşturuluyor...', '#FFC107', 'black', len(selected_files), 'Durum: EPUB dosyası oluşturuluyor...')
 
@@ -308,10 +326,11 @@ class EpubController:
         if self.worker:
             self.worker.stop()
 
-class ErrorCheckController:
+class ErrorCheckController(QObject):
     """Çeviri hata kontrolü işlemlerini yönetir."""
 
     def __init__(self, main_window):
+        super().__init__()
         self.win = main_window
         self.thread = None
         self.worker = None
@@ -339,15 +358,16 @@ class ErrorCheckController:
             source_lang = _settings.get('langdetect_source_lang', 'ko')
             target_lang = _settings.get('langdetect_target_lang', 'tr')
             min_line_count = int(_settings.get('min_line_count', 15))
-        except Exception:
-            pass
+        except Exception as e:
+            from logger import app_logger
+            app_logger.debug(f'Hata kontrol ayarları okunamadı: {type(e).__name__}')
         self.thread = QThread()
         self.worker = TranslationErrorCheckWorker(trslt_folder, report_folder, source_lang=source_lang, target_lang=target_lang, min_line_count=min_line_count)
         self.worker.moveToThread(self.thread)
         self.thread.started.connect(self.worker.run)
-        self.worker.finished.connect(self._on_finished)
-        self.worker.error.connect(self._on_error)
-        self.worker.progress.connect(self._on_progress)
+        self.worker.finished.connect(self._on_finished, Qt.ConnectionType.QueuedConnection)
+        self.worker.error.connect(self._on_error, Qt.ConnectionType.QueuedConnection)
+        self.worker.progress.connect(self._on_progress, Qt.ConnectionType.QueuedConnection)
         self.worker.finished.connect(self.thread.quit)
         self.worker.finished.connect(self.worker.deleteLater)
         self.thread.finished.connect(self.thread.deleteLater)
@@ -377,8 +397,9 @@ class ErrorCheckController:
                     try:
                         os.remove(f_info['filepath'])
                         deleted_count += 1
-                    except Exception:
-                        pass
+                    except Exception as e:
+                        from logger import app_logger
+                        app_logger.warning(tr_log('core.process_controller', 383, f"Yüksek riskli dosya silinemedi ({os.path.basename(f_info['filepath'])}): {type(e).__name__}"))
                 QMessageBox.information(self.win, 'Silindi', f'{deleted_count} dosya silindi.')
                 self.win.sync_database_if_exists()
                 self.win.update_file_list_from_selection()
@@ -392,8 +413,9 @@ class ErrorCheckController:
                     try:
                         os.remove(f_info['filepath'])
                         deleted_ll += 1
-                    except Exception:
-                        pass
+                    except Exception as e:
+                        from logger import app_logger
+                        app_logger.warning(tr_log('core.process_controller', 398, f"Düşük satırlı dosya silinemedi ({os.path.basename(f_info['filepath'])}): {type(e).__name__}"))
                 QMessageBox.information(self.win, 'Silindi', f'{deleted_ll} düşük satırlı dosya silindi.')
                 self.win.sync_database_if_exists()
                 self.win.update_file_list_from_selection()
@@ -415,10 +437,11 @@ class ErrorCheckController:
         if self.worker:
             self.worker.stop()
 
-class ChapterCheckController:
+class ChapterCheckController(QObject):
     """Başlık kontrolü işlemlerini yönetir."""
 
     def __init__(self, main_window):
+        super().__init__()
         self.win = main_window
         self.thread = None
         self.worker = None
@@ -450,9 +473,9 @@ class ChapterCheckController:
         self.worker.finished.connect(self.thread.quit)
         self.worker.finished.connect(self.worker.deleteLater)
         self.thread.finished.connect(self.thread.deleteLater)
-        self.worker.finished.connect(self._on_finished)
-        self.worker.progress.connect(self._on_progress)
-        self.worker.error.connect(self._on_error)
+        self.worker.finished.connect(self._on_finished, Qt.ConnectionType.QueuedConnection)
+        self.worker.progress.connect(self._on_progress, Qt.ConnectionType.QueuedConnection)
+        self.worker.error.connect(self._on_error, Qt.ConnectionType.QueuedConnection)
         self.thread.start()
 
     def _on_progress(self, current, total):
@@ -485,10 +508,11 @@ class ChapterCheckController:
         if self.worker:
             self.worker.stop()
 
-class MLTerminologyController:
+class MLTerminologyController(QObject):
     """YZ terminoloji üretimi işlemlerini yönetir."""
 
     def __init__(self, main_window):
+        super().__init__()
         self.win = main_window
         self.thread = None
 
@@ -502,16 +526,17 @@ class MLTerminologyController:
         if self.thread and self.thread.isRunning():
             QMessageBox.warning(self.win, 'Çalışıyor', 'Terminoloji işlemi zaten devam ediyor.')
             return
-        from ui.ml_terminology_range_dialog import MLTerminologyRangeDialog
         from PySide6.QtWidgets import QDialog
+
+        from ui.ml_terminology_range_dialog import MLTerminologyRangeDialog
         dlg = MLTerminologyRangeDialog(project_path, parent=self.win)
         if dlg.exec() != QDialog.DialogCode.Accepted:
             return
         (start_ch, end_ch, max_tokens, extract_all, async_enabled, async_threads) = dlg.get_values()
         self.thread = MLTerminologyWorker(project_path, start_chapter=start_ch, end_chapter=end_ch, max_tokens=max_tokens, extract_all=extract_all, async_enabled=async_enabled, async_threads=async_threads)
-        self.thread.progress_update.connect(lambda msg: self.win.statusLabel.setText(f'Durum: {msg}'))
-        self.thread.error_signal.connect(self._on_error)
-        self.thread.finished_signal.connect(lambda actual_end_ch: self._on_finished(project_path, start_ch, actual_end_ch))
+        self.thread.progress_update.connect(lambda msg: self.win.statusLabel.setText(f'Durum: {msg}'), Qt.ConnectionType.QueuedConnection)
+        self.thread.error_signal.connect(self._on_error, Qt.ConnectionType.QueuedConnection)
+        self.thread.finished_signal.connect(lambda actual_end_ch: self._on_finished(project_path, start_ch, actual_end_ch), Qt.ConnectionType.QueuedConnection)
         self.win._set_ui_state_on_process_start(self.win.generateTerminologyButton, 'Terminoloji Üretiliyor...', '#FFC107', 'black', 0, 'Durum: Terminoloji modeli çalışıyor, analiz ediliyor...')
         self.win.progressBar.setMaximum(0)
         self.thread.start()

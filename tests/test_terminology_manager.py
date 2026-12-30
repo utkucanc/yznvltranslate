@@ -1,6 +1,7 @@
-import os
 import pytest
+
 from terminology.terminology_manager import TerminologyManager
+
 
 @pytest.mark.unit
 def test_terminology_crud(sample_project_dir):

@@ -1,12 +1,13 @@
 """
 FileTableManager — Ana penceredeki QTableWidget (Dosya Listesi) yönetimini sağlar.
 """
-from core.localization import tr_log
-from PySide6.QtWidgets import QTableWidget, QTableWidgetItem, QHeaderView
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor
-from core.localization import tr
+from PySide6.QtWidgets import QHeaderView, QTableWidget, QTableWidgetItem
+
+from core.localization import tr, tr_log
 from logger import app_logger
+
 
 class FileTableManager:
     """QTableWidget üzerinde dosya verilerini göstermek için UI yöneticisi."""

@@ -8,19 +8,23 @@ Sorumluluklar:
 
 v2.4.0: API gerektirmeyen yerel sayıma (LocalTokenCountWorker) geçildi.
 """
-from core.localization import tr_log
 import os
-from PySide6.QtCore import Qt
+
+from PySide6.QtCore import QObject, Qt
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import QMessageBox, QTableWidgetItem
+
+from core.localization import tr_log
+from core.path_resolver import get_subfolder_path
 from core.workers.token_counter import save_token_data
 from logger import app_logger
-from core.path_resolver import get_subfolder_path
 
-class TokenController:
+
+class TokenController(QObject):
     """Token sayma işlemlerini yönetir (yerel, API gerektirmez)."""
 
     def __init__(self, main_window):
+        super().__init__()
         self.win = main_window
         self.worker = None
 
@@ -65,9 +69,9 @@ class TokenController:
         translated_folder = get_subfolder_path(self.win.current_project_path, 'translate')
         from core.workers.local_token_count_worker import LocalTokenCountWorker
         self.worker = LocalTokenCountWorker(self.win.current_project_path, selected_files, download_folder, translated_folder)
-        self.worker.progress.connect(self._on_progress)
-        self.worker.finished.connect(self._on_finished)
-        self.worker.error.connect(self._on_error)
+        self.worker.progress.connect(self._on_progress, Qt.ConnectionType.QueuedConnection)
+        self.worker.finished.connect(self._on_finished, Qt.ConnectionType.QueuedConnection)
+        self.worker.error.connect(self._on_error, Qt.ConnectionType.QueuedConnection)
         self.worker.start()
         app_logger.info(tr_log('core.token_controller', 86, "Yerel token sayım worker'ı başlatıldı."))
 
@@ -92,8 +96,8 @@ class TokenController:
             existing_entry = existing_file_data.get(fname, {})
             existing_entry.update(data)
             existing_file_data[fname] = existing_entry
-        total_original = sum((v.get('original_tokens', 0) for v in existing_file_data.values() if isinstance(v.get('original_tokens'), int)))
-        total_translated = sum((v.get('translated_tokens', 0) for v in existing_file_data.values() if isinstance(v.get('translated_tokens'), int)))
+        total_original = sum(v.get('original_tokens', 0) for v in existing_file_data.values() if isinstance(v.get('original_tokens'), int))
+        total_translated = sum(v.get('translated_tokens', 0) for v in existing_file_data.values() if isinstance(v.get('translated_tokens'), int))
         merged_results = {'file_token_data': existing_file_data, 'total_original_tokens': total_original, 'total_translated_tokens': total_translated, 'total_combined_tokens': total_original + total_translated}
         self.win.project_token_cache = merged_results
         config_folder_path = os.path.join(self.win.current_project_path, 'config')

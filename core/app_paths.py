@@ -6,10 +6,10 @@ hiçbir `core/` veya `ui/` modülünü içe aktarmaz (logger.py'den önce
 güvenle yüklenebilmesi için).
 """
 
-from datetime import datetime, timezone
 import os
 import shutil
 import sys
+from datetime import UTC, datetime
 
 APP_FOLDER_NAME = "NovelCeviriAraci"
 PORTABLE_FLAG_NAME = "portable.flag"
@@ -162,7 +162,7 @@ def copy_legacy_data_to_data_root(source_dir: str, target_dir: str) -> dict:
             copied.append(folder_name)
 
     marker_path = os.path.join(target_dir, MIGRATION_MARKER_NAME)
-    timestamp = datetime.now(timezone.utc).isoformat()
+    timestamp = datetime.now(UTC).isoformat()
     with open(marker_path, "w", encoding="utf-8") as f:
         f.write(f"source={source_dir}\ntimestamp={timestamp}\ncopied={','.join(copied)}\n")
 

@@ -1,5 +1,7 @@
 import pytest
+
 from core.localization import LocalizationManager, LogLocalizationManager, tr, tr_log
+
 
 @pytest.mark.unit
 def test_localization_manager_singleton():

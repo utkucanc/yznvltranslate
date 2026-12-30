@@ -9,15 +9,68 @@ en uygun çeviri promptunu otomatik olarak üreten yapay zeka asistanı.
 
 PromptGeneratorDialog:  PySide6 diyalog penceresi
 """
-from core.localization import tr_log
-import os
-import random
 import configparser
-from PySide6.QtWidgets import QDialog, QVBoxLayout, QHBoxLayout, QTextEdit, QLabel, QPushButton, QGroupBox, QRadioButton, QSpinBox, QMessageBox, QProgressBar, QTabWidget, QWidget, QFormLayout, QApplication, QSizePolicy
+import os
+
+from PySide6.QtCore import QObject, Qt, QThread, Signal
 from PySide6.QtGui import QFont
-from PySide6.QtCore import Qt, QThread, Signal, QObject
+from PySide6.QtWidgets import (
+    QApplication,
+    QDialog,
+    QFileDialog,
+    QGroupBox,
+    QHBoxLayout,
+    QLabel,
+    QMessageBox,
+    QProgressBar,
+    QPushButton,
+    QRadioButton,
+    QSizePolicy,
+    QSpinBox,
+    QTabWidget,
+    QTextEdit,
+    QVBoxLayout,
+    QWidget,
+)
+
+from core.localization import tr, tr_log
 from logger import app_logger
-from core.localization import tr
+
+MAX_EXAMPLE_PROMPT_CHARS = 4000
+MAX_EXAMPLE_PROMPT_FILES = 3
+
+
+def contains_secret_like_string(text: str) -> bool:
+    """Metin içinde API anahtarı / gizli bilgi benzeri örüntü olup olmadığını denetler."""
+    if not isinstance(text, str) or not text:
+        return False
+    from logger import _REDACT_PATTERNS
+    return any(pattern.search(text) for pattern, _ in _REDACT_PATTERNS)
+
+
+def _read_and_sanitize_example_prompt(
+    filepath: str,
+    max_chars: int = MAX_EXAMPLE_PROMPT_CHARS,
+) -> tuple[str | None, bool]:
+    """Örnek prompt dosyasını okur, gizli bilgi içeriyorsa reddeder ve uzunluğu sınırlar."""
+    filename = os.path.basename(filepath)
+    try:
+        with open(filepath, 'r', encoding='utf-8') as fh:
+            content = fh.read().strip()
+    except Exception as e:
+        app_logger.debug(f'Örnek prompt dosyası okunamadı: {type(e).__name__}')
+        return (None, False)
+    if not content:
+        return (None, False)
+    if contains_secret_like_string(content):
+        app_logger.warning(f"Örnek prompt '{filename}' gizli anahtar benzeri veri içerdiği için bağlama eklenmedi.")
+        return (None, True)
+    if len(content) > max_chars:
+        content = content[:max_chars]
+        app_logger.info(f"Örnek prompt '{filename}' {max_chars} karakter sınırını aştığı için kısaltıldı.")
+    label = os.path.splitext(filename)[0]
+    return (f'--- {label} ---\n{content}', False)
+
 
 class ContextBuilder:
     """Prompt üretimi için bağlam veri toplama."""
@@ -25,33 +78,67 @@ class ContextBuilder:
     def __init__(self, project_path: str, sample_count: int=2):
         self.project_path = project_path
         self.sample_count = sample_count
+        self.last_skipped_secret_files: list[str] = []
 
-    def get_saved_prompts(self) -> str:
-        """Kayıtlı başarılı promptları toplar."""
+    def get_saved_prompts(
+        self,
+        project_path: str | None = None,
+        example_files: list[str] | None = None,
+    ) -> str:
+        """Yalnızca hedef projeye ait kayıtlı promptları ve kullanıcının seçtiği örnekleri toplar."""
         from core.app_paths import get_appconfigs_file
-        prompts_folder = get_appconfigs_file('Promts')
-        prompts = []
-        if os.path.exists(prompts_folder):
-            for f in sorted(os.listdir(prompts_folder)):
-                if f.endswith('.txt'):
-                    try:
-                        with open(os.path.join(prompts_folder, f), 'r', encoding='utf-8') as fh:
-                            content = fh.read().strip()
-                            if content:
-                                prompts.append(f"--- {f.replace('.txt', '')} ---\n{content[:1000]}")
-                    except Exception:
-                        pass
-        return '\n\n'.join(prompts[:3])
+        from core.path_resolver import get_subfolder_path
+
+        self.last_skipped_secret_files = []
+        target_project = project_path or self.project_path
+        project_name = os.path.basename(os.path.normpath(target_project)) if target_project else ''
+        prefix = f'{project_name}_Prompt_' if project_name else ''
+
+        candidate_files: list[str] = []
+        seen_names: set[str] = set()
+
+        if prefix:
+            search_dirs = [
+                get_subfolder_path(target_project, 'config'),
+                get_appconfigs_file('Promts'),
+            ]
+            for folder in search_dirs:
+                if not folder or not os.path.exists(folder):
+                    continue
+                for fname in sorted(os.listdir(folder)):
+                    if fname.startswith(prefix) and fname.endswith('.txt') and fname not in seen_names:
+                        seen_names.add(fname)
+                        candidate_files.append(os.path.join(folder, fname))
+                        if len(candidate_files) >= MAX_EXAMPLE_PROMPT_FILES:
+                            break
+                if len(candidate_files) >= MAX_EXAMPLE_PROMPT_FILES:
+                    break
+
+        if example_files:
+            for fp in example_files[:MAX_EXAMPLE_PROMPT_FILES]:
+                if fp and fp not in candidate_files and os.path.isfile(fp):
+                    candidate_files.append(fp)
+
+        prompts: list[str] = []
+        for filepath in candidate_files:
+            formatted, skipped_secret = _read_and_sanitize_example_prompt(filepath)
+            if skipped_secret:
+                self.last_skipped_secret_files.append(os.path.basename(filepath))
+                continue
+            if formatted:
+                prompts.append(formatted)
+        return '\n\n'.join(prompts)
 
     def get_wiki_content(self, wiki_text: str='') -> str:
         """Wiki metni varsa döndürür."""
         return wiki_text.strip() if wiki_text else ''
 
-    def get_sample_chapters(self, token_limit: int=None) -> tuple[str, int]:
+    def get_sample_chapters(self, token_limit: int | None=None) -> tuple[str, int]:
         """2+2+2 metodu ile bölüm örnekleri toplar. Token limiti aşılırsa durur."""
         if token_limit is None:
             try:
                 import json as _json
+
                 from core.app_paths import get_appconfigs_file
                 _settings_file = get_appconfigs_file('app_settings.json')
                 if os.path.exists(_settings_file):
@@ -102,15 +189,19 @@ class ContextBuilder:
                     continue
                 samples.append(f'--- {f} ---\n{content}')
                 acc_tokens += file_tokens
-            except Exception:
-                pass
+            except Exception as e:
+                app_logger.debug(f'Örnek bölüm dosyası okunamadı: {type(e).__name__}')
         return ('\n\n'.join(samples), acc_tokens)
 
-    def build_context(self, wiki_text: str='') -> tuple[str, int]:
+    def build_context(
+        self,
+        wiki_text: str = '',
+        example_files: list[str] | None = None,
+    ) -> tuple[str, int]:
         """Tam bağlam metni oluşturur. (context, total_tokens) döndürür."""
         parts = []
         total_tokens = 0
-        prompts = self.get_saved_prompts()
+        prompts = self.get_saved_prompts(self.project_path, example_files=example_files)
         if prompts:
             parts.append(f'## Kayıtlı Başarılı Çeviri Promptları:\n{prompts}')
         wiki = self.get_wiki_content(wiki_text)
@@ -129,6 +220,7 @@ def _get_meta_prompt_template() -> str:
     """
     try:
         import json as _json
+
         from core.app_paths import get_appconfigs_file
         _settings_file = get_appconfigs_file('app_settings.json')
         if os.path.exists(_settings_file):
@@ -137,8 +229,8 @@ def _get_meta_prompt_template() -> str:
             override = _data.get('prompt_gen_prompt_override', '').strip()
             if override:
                 return override
-    except Exception:
-        pass
+    except Exception as e:
+        app_logger.debug(f'Prompt oluşturucu ayarı okunamadı: {type(e).__name__}')
     return tr('promt_generator.promt', 'deneme')
 META_PROMPT_TEMPLATE = tr('promt_generator.promt', 'deneme')
 
@@ -148,7 +240,7 @@ class PromptGenWorker(QObject):
     error = Signal(str)
     progress = Signal(str)
 
-    def __init__(self, context: str, model_version: str='gemini-2.5-flash', api_key: str=None, endpoint_id: str=None):
+    def __init__(self, context: str, model_version: str='gemini-2.5-flash', api_key: str | None=None, endpoint_id: str | None=None):
         super().__init__()
         self.context = context
         self.model_version = model_version
@@ -213,7 +305,6 @@ class PromptGeneratorDialog(QDialog):
         self.setWindowTitle(tr('prompt_generator_dialog.window_title', 'Prompt Generator — {project_name}').format(project_name=project_name))
         self.resize(800, 700)
         from core.app_paths import get_data_root
-        from core.path_resolver import get_subfolder_path
         from core.path_resolver import get_project_dir
         self.project_name = project_name
         self.project_path = get_project_dir(get_data_root(), project_name)
@@ -221,6 +312,7 @@ class PromptGeneratorDialog(QDialog):
         self.selected_prompt = ''
         self._thread = None
         self._worker = None
+        self._selected_example_files: list[str] = []
         layout = QVBoxLayout(self)
         layout.setSpacing(8)
         wiki_group = QGroupBox()
@@ -250,6 +342,20 @@ class PromptGeneratorDialog(QDialog):
         sample_layout.addWidget(self.sample_spin)
         sample_layout.addStretch()
         layout.addLayout(sample_layout)
+
+        example_layout = QHBoxLayout()
+        self.example_btn = QPushButton(tr('prompt_generator_dialog.btn_add_examples', '📄 Örnek prompt ekle (isteğe bağlı, en fazla 3)'))
+        self.example_btn.clicked.connect(self._select_example_files)
+        example_layout.addWidget(self.example_btn)
+        self.example_clear_btn = QPushButton(tr('prompt_generator_dialog.btn_clear_examples', 'Temizle'))
+        self.example_clear_btn.setVisible(False)
+        self.example_clear_btn.clicked.connect(self._clear_example_files)
+        example_layout.addWidget(self.example_clear_btn)
+        self.example_label = QLabel(tr('prompt_generator_dialog.label_no_examples', 'Seçili örnek yok'))
+        example_layout.addWidget(self.example_label)
+        example_layout.addStretch()
+        layout.addLayout(example_layout)
+
         self.generate_btn = QPushButton(tr('prompt_generator_dialog.btn_generate', '🚀 Prompt Üret (3 Varyant)'))
         self.generate_btn.setStyleSheet('background-color: #E91E63; color: white; font-weight: bold; padding: 12px; border-radius: 6px; font-size: 13pt;')
         self.generate_btn.clicked.connect(self.start_generation)
@@ -292,6 +398,34 @@ class PromptGeneratorDialog(QDialog):
         bottom_layout.addWidget(self.save_btn)
         layout.addLayout(bottom_layout)
 
+    def _select_example_files(self):
+        """Kullanıcının isteğe bağlı örnek prompt dosyalarını (en fazla 3) seçmesini sağlar."""
+        files, _ = QFileDialog.getOpenFileNames(
+            self,
+            tr('prompt_generator_dialog.dialog_select_examples_title', 'Örnek Prompt Seç (En fazla 3)'),
+            '',
+            tr('prompt_generator_dialog.dialog_select_examples_filter', 'Metin Dosyaları (*.txt);;Tüm Dosyalar (*)'),
+        )
+        if not files:
+            return
+        if len(files) > MAX_EXAMPLE_PROMPT_FILES:
+            QMessageBox.information(
+                self,
+                tr('prompt_generator_dialog.msg_max_examples_title', 'Örnek Sınırı'),
+                tr('prompt_generator_dialog.msg_max_examples_body', 'En fazla {limit} örnek dosya seçilebilir; ilk {limit} dosya kullanılacak.').format(limit=MAX_EXAMPLE_PROMPT_FILES),
+            )
+            files = files[:MAX_EXAMPLE_PROMPT_FILES]
+        self._selected_example_files = list(files)
+        names = ', '.join(os.path.basename(f) for f in self._selected_example_files)
+        self.example_label.setText(names)
+        self.example_clear_btn.setVisible(True)
+
+    def _clear_example_files(self):
+        """Seçili örnek prompt dosyalarını temizler."""
+        self._selected_example_files = []
+        self.example_label.setText(tr('prompt_generator_dialog.label_no_examples', 'Seçili örnek yok'))
+        self.example_clear_btn.setVisible(False)
+
     def start_generation(self):
         """Prompt üretimini başlatır."""
         self.generate_btn.setEnabled(False)
@@ -300,7 +434,19 @@ class PromptGeneratorDialog(QDialog):
         app_logger.info(tr_log('core.workers.prompt_generator', 381, 'Bağlam derleniyor...'))
         QApplication.processEvents()
         builder = ContextBuilder(self.project_path, self.sample_spin.value())
-        (context, total_tokens) = builder.build_context(self.wiki_edit.toPlainText())
+        (context, total_tokens) = builder.build_context(
+            self.wiki_edit.toPlainText(),
+            example_files=self._selected_example_files,
+        )
+        if builder.last_skipped_secret_files:
+            QMessageBox.warning(
+                self,
+                tr('prompt_generator_dialog.msg_secret_warning_title', 'Güvenlik Uyarısı'),
+                tr(
+                    'prompt_generator_dialog.msg_secret_warning_body',
+                    'Seçilen bazı örnek dosyalar API anahtarı veya gizli bilgi benzeri metin içerdiği için bağlama eklenmedi:\n{files}',
+                ).format(files=', '.join(builder.last_skipped_secret_files)),
+            )
         if not context.strip():
             QMessageBox.warning(self, tr('prompt_generator_dialog.msg_no_context_title', 'Uyarı'), tr('prompt_generator_dialog.msg_no_context_body', 'Bağlam oluşturulamadı. Lütfen wiki bilgisi girin veya proje dosyalarını kontrol edin.'))
             app_logger.error(tr_log('core.workers.prompt_generator', 390, 'Bağlam oluşturulamadı. Lütfen wiki bilgisi girin veya proje dosyalarını kontrol edin.'))
@@ -319,8 +465,8 @@ class PromptGeneratorDialog(QDialog):
                 gconfig = configparser.ConfigParser()
                 gconfig.read(gversion_path)
                 model_version = gconfig.get('Version', 'model_name', fallback=model_version)
-            except Exception:
-                pass
+            except Exception as e:
+                app_logger.debug(f'GVersion.ini okunamadı: {type(e).__name__}')
         config = configparser.ConfigParser()
         from core.path_resolver import get_subfolder_path
         from core.secret_store import resolve_project_api_key
@@ -334,8 +480,8 @@ class PromptGeneratorDialog(QDialog):
                 from core.secret_store import resolve_project_api_key
                 api_key = resolve_project_api_key(config, os.path.basename(self.project_path), provider='llm') or None
                 endpoint_id = config.get('MCP', 'endpoint_id', fallback=None)
-            except Exception:
-                pass
+            except Exception as e:
+                app_logger.debug(f'Proje config.ini okunamadı: {type(e).__name__}')
         self._thread = QThread()
         self._worker = PromptGenWorker(context, model_version=model_version, api_key=api_key, endpoint_id=endpoint_id)
         self._worker.moveToThread(self._thread)
