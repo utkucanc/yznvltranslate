@@ -74,7 +74,7 @@ pip install -r requirements.txt
 # Development, testing, and packaging (pytest, ruff, cx_Freeze):
 pip install -r requirements-dev.txt
 ```
-- Recommended Python version: **Python 3.13**
+- Recommended Python version: **Python 3.15**
 - v3.3.0 adds two new dependencies: `keyring>=25.0.0` (API key storage) and `send2trash>=1.8.3` (recycle bin). If you run from source, re-run `pip install -r requirements.txt`.
 
 ---
