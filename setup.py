@@ -313,7 +313,7 @@ try:
         "scipy",
         "pandas",
         "PIL",
-        "PySide6",
+        "PyQt6",
         "PyQt5",
         "unittest",
         "test",
