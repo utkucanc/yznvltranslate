@@ -22,7 +22,7 @@ def test_mcp_dialog_populates_gemini_models_from_keyring(tmp_path, monkeypatch):
     )
     monkeypatch.setattr(
         "core.llm_provider.load_endpoints",
-        lambda: {"endpoints": [{"id": "default_gemini", "type": "gemini"}]},
+        lambda: {"endpoints": [{"id": "default_gemini", "name": "Gemini", "type": "gemini"}]},
     )
     monkeypatch.setattr(
         "core.llm_provider.load_api_keys",
