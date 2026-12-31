@@ -3,6 +3,8 @@ import os
 import sys
 import time
 
+from ui.update_check_alert import UpdateCheckWorker
+from version import __version__ as APP_VERSION
 from PySide6.QtCore import Qt, QTimer, QUrl
 from PySide6.QtGui import QDesktopServices, QFont, QIcon
 from PySide6.QtWidgets import (
@@ -23,6 +25,7 @@ from PySide6.QtWidgets import (
     QTableWidget,
     QVBoxLayout,
     QWidget,
+    QDialog,
 )
 
 from core.app_paths import (
@@ -71,7 +74,7 @@ from ui.status_bar_manager import StatusBarManager
 from ui.terminology_page import build_terminology_page, refresh_terminology_page
 from ui.text_editor_page import build_text_editor_page, refresh_text_editor_page
 from ui.toast_widget import _ToastWidget
-
+from ui.archive_page import ArchivePage
 
 def _load_project_settings_for_dialog(
     config: configparser.ConfigParser,
@@ -241,9 +244,32 @@ class MainWindow(QMainWindow):
         self._tray_icon = None
         self._setup_tray_icon()
         print(f"[Tray Icon]: {time.perf_counter()-t0:.2f}s")
+        #Update Kontrol
+        QTimer.singleShot(1500, self.start_update_check)
     # ------------------------------------------------------------------
     # Paylaşılan widget'lar - dashboard/project sayfaları bunları gömer
     # ------------------------------------------------------------------
+    def start_update_check(self):
+        self._update_worker = UpdateCheckWorker(APP_VERSION, self)
+        self._update_worker.update_found.connect(self._on_update_found)
+        self._update_worker.start()
+
+    def _on_update_found(self, info: dict):
+        msg = QMessageBox(self)
+        msg.setIcon(QMessageBox.Icon.Information)
+        msg.setWindowTitle("Yeni Sürüm Mevcut")
+        msg.setText(
+            f"Yeni bir sürüm yayınlandı: <b>{info['latest_version']}</b><br>"
+            f"Mevcut sürümünüz: {info['current_version']}"
+        )
+        msg.setInformativeText("Sürüm sayfasını tarayıcıda açmak ister misiniz?")
+
+        open_btn = msg.addButton("Sayfayı Aç", QMessageBox.ButtonRole.AcceptRole)
+        msg.addButton("Daha Sonra", QMessageBox.ButtonRole.RejectRole)
+        msg.exec()
+
+        if msg.clickedButton() == open_btn:
+            QDesktopServices.openUrl(QUrl(info["url"]))
 
     def _init_shared_widgets(self):
         """
@@ -856,6 +882,39 @@ class MainWindow(QMainWindow):
                 refresh_project_details(self)
             except Exception as e:
                 QMessageBox.critical(self, tr("main_window.msg_settings_save_error_title", "Kaydetme Hatası"), tr("main_window.msg_settings_save_error_body", "Ayarlar kaydedilirken bir hata oluştu:\n{}").format(e))
+    def archive_project_clicked(self):
+        from core.path_resolver import get_appFolders_path
+
+        data_root = get_data_root()
+        archive_db_path = os.path.join(data_root, "AppConfigs", "archive.db")
+        projects_root_dir = get_appFolders_path.prj()
+
+        dialog = QDialog(self)
+        dialog.setWindowTitle("Proje Arşivi")
+        dialog.resize(900, 600)
+
+        layout = QVBoxLayout(dialog)
+        layout.setContentsMargins(0, 0, 0, 0)
+
+        def _get_active_project_name():
+            item = self.project_list.currentItem()
+            return item.text() if item else None
+
+        def _refresh_projects():
+            if hasattr(self, "startup_data") and isinstance(self.startup_data, dict):
+                self.startup_data.pop("projects", None)
+            self.load_existing_projects()
+
+        page = ArchivePage(
+            archive_db_path=archive_db_path,
+            projects_root_dir=projects_root_dir,
+            active_project_name_getter=_get_active_project_name,
+            parent=dialog,
+        )
+        page.projects_changed.connect(_refresh_projects)
+
+        layout.addWidget(page)
+        dialog.exec()
 
     # ------------------------------------------------------------------
     # Dosya Listesi Güncelleme

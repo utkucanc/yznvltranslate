@@ -42,7 +42,7 @@ from ui.dark_theme import (
     TEXT_FAINT,
     TEXT_MAIN,
 )
-
+from ui.archive_page import ArchivePage
 
 # ------------------------------------------------------------------
 # Yardımcılar
@@ -94,6 +94,7 @@ def build_project_page(main_window) -> QScrollArea:
         win.proj_page_total_card     — Toplam proje stat kartı
         win.proj_page_active_card    — Aktif proje stat kartı
         win.proj_page_done_card      — Tamamlanan proje stat kartı
+        win.proj_page_arc_card       — Arşivlenmiş proje stat kartı     
     """
     win = main_window
 
@@ -161,21 +162,29 @@ def _build_project_list_side(win) -> QWidget:
     del_btn.setObjectName("dangerBtn")
     del_btn.clicked.connect(win.delete_project_clicked)
     toolbar.addWidget(del_btn)
+    
 
     lay.addLayout(toolbar)
 
     # -- Özet istatistik kartları --
     stats_row = QHBoxLayout()
     stats_row.setSpacing(10)
-    total_count, active_count, done_count = _count_projects()
+    total_count, active_count, done_count, archived_count = _count_projects()
 
     win.proj_page_total_card  = _stat_card(tr("project_page_extra.stat_total_projects", "Toplam Proje"), str(total_count))
     win.proj_page_active_card = _stat_card(tr("project_page_extra.stat_active_projects", "Aktif"), str(active_count), ACCENT_GREEN)
     win.proj_page_done_card   = _stat_card(tr("project_page_extra.stat_completed_projects", "Tamamlanan"), str(done_count), ACCENT_BLUE)
+    win.proj_page_arc_card    = _stat_card(tr("project_page_extra.stat_arc_projects", "Arşivlenen"), str(archived_count), ACCENT_BLUE)
     stats_row.addWidget(win.proj_page_total_card)
     stats_row.addWidget(win.proj_page_active_card)
     stats_row.addWidget(win.proj_page_done_card)
+    stats_row.addWidget(win.proj_page_arc_card)
+    archive_btn = QPushButton(tr("project_page_extra.btn_archive","Projeleri Arşivle"))
+    archive_btn.setObjectName("archiveBtn")
+    archive_btn.clicked.connect(win.archive_project_clicked)
+    stats_row.addWidget(archive_btn)
     stats_row.addStretch()
+    
     lay.addLayout(stats_row)
 
     # -- Mevcut QListWidget --
@@ -434,13 +443,15 @@ def refresh_project_details(win):
     _populate_project_details(win, win.proj_page_details_frame, project_name)
 
     # Stat kartlarını güncelle
-    total_count, active_count, done_count = _count_projects()
+    total_count, active_count, done_count, archived_count = _count_projects()
     if hasattr(win, 'proj_page_total_card'):
         _update_stat_value(win.proj_page_total_card, str(total_count))
     if hasattr(win, 'proj_page_active_card'):
         _update_stat_value(win.proj_page_active_card, str(active_count))
     if hasattr(win, 'proj_page_done_card'):
         _update_stat_value(win.proj_page_done_card, str(done_count))
+    if hasattr(win, "proj_page_arc_card"):
+        _update_stat_value(win.proj_page_arc_card,str(archived_count))
 
 
 def _update_stat_value(card: QFrame, value: str):
@@ -456,9 +467,11 @@ def _update_stat_value(card: QFrame, value: str):
 
 def _count_projects():
     """Toplam, aktif ve tamamlanan proje sayılarını döndürür."""
-    total = active = done = 0
+    total = active = done = archived = 0
     try:
         from core.project_manager import ProjectManager
+        from core.archive_manager import ArchiveManager
+        from core.app_paths import get_data_root
         base = get_data_root()
         for name in ProjectManager(base).list_projects():
             project_path = resolve_project_path(name, base)
@@ -474,10 +487,12 @@ def _count_projects():
                     done += 1
                 elif d > 0:
                     active += 1
+        archive_db_parh = os.path.join(get_data_root(),"AppConfigs","archive.db")
+        archived = ArchiveManager(archive_db_parh).count_projects() 
     except Exception as e:
         from logger import app_logger
         app_logger.debug(f'Proje durumu sayımı başarısız: {type(e).__name__}')
-    return total, active, done
+    return total, active, done, archived
 
 
 def _read_project_meta(project_name: str) -> dict:
