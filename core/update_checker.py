@@ -3,7 +3,7 @@ import re
 import urllib.error
 import urllib.request
 
-LATEST_RELEASE_API = f"https://api.github.com/repos/utkucanc/yznvltranslate/releases/latest"
+LATEST_RELEASE_API = "https://api.github.com/repos/utkucanc/yznvltranslate/releases/latest"
 
 
 def _parse_version(version_str: str) -> tuple[int, ...]:
